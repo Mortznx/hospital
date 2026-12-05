@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات پزشک', ~{::main}, 'doctors')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <h4 class="mb-0"><span th:text="${'دکتر ' + doctor.firstName + ' ' + doctor.lastName}">پزشک</span>
+        <span th:replace="~{fragments/ui :: active(${doctor.active})}"></span></h4>
+    <div class="d-flex flex-wrap gap-2">
+        <a th:href="@{/doctors}" class="btn btn-outline-secondary">بازگشت</a>
+        <a th:if="${me.admin}" th:href="@{/doctors/{id}/edit(id=${doctor.id})}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>ویرایش</a>
+        <form th:replace="~{fragments/ui :: post(${me.admin and doctor.active}, @{/doctors/{id}/deactivate(id=${doctor.id})}, 'bi-person-x', 'غیرفعال‌سازی', 'btn-outline-danger', 'این پزشک غیرفعال شود؟')}"></form>
+        <form th:replace="~{fragments/ui :: post(${me.admin and !doctor.active}, @{/doctors/{id}/activate(id=${doctor.id})}, 'bi-person-check', 'فعال‌سازی', 'btn-outline-success', null)}"></form>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-8"><div class="card"><div class="card-header">اطلاعات پزشک</div><div class="card-body"><dl class="row mb-0">
+        <th:block th:replace="~{fragments/ui :: dl('شماره نظام پزشکی', ${doctor.medicalCode})}"></th:block>
+        <th:block th:replace="~{fragments/ui :: dl('کد ملی', ${doctor.nationalId})}"></th:block>
+        <th:block th:replace="~{fragments/ui :: dl('تخصص', ${doctor.specialization})}"></th:block>
+        <th:block th:replace="~{fragments/ui :: dl('بخش', ${doctor.departmentName})}"></th:block>
+        <dt class="col-sm-4">هزینه ویزیت</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: money(${doctor.visitFee})}"></span></dd>
+        <th:block th:replace="~{fragments/ui :: dl('تلفن', ${doctor.phoneNumber})}"></th:block>
+        <dt class="col-sm-4">تاریخ تولد</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: day(${doctor.birthDate})}"></span></dd>
+        <th:block th:replace="~{fragments/ui :: dl('جنسیت', ${doctor.gender != null} ? #{|gender.${doctor.gender}|} : null)}"></th:block>
+        <th:block th:replace="~{fragments/ui :: dl('نشانی', ${doctor.address})}"></th:block>
+    </dl></div></div></div>
+    <div class="col-lg-4"><div class="card"><div class="card-header">دسترسی سریع</div><div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" th:href="@{/doctors/{id}/schedules(id=${doctor.id})}"><i class="bi bi-clock me-2"></i>برنامه‌ی کاری</a>
+        <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
+           th:href="@{/appointments(doctorId=${doctor.id})}"><i class="bi bi-calendar-check me-2"></i>نوبت‌های پزشک</a>
+    </div></div></div>
+</div>
+</main>
+</body>
+</html>

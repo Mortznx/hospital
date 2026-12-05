@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم پزشک', ~{::main}, 'doctors')}">
+<body>
+<main>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0" th:text="${editMode} ? 'ویرایش پزشک' : 'ثبت پزشک جدید'">فرم</h4>
+    <a th:href="${editMode} ? @{/doctors/{id}(id=${doctorId})} : @{/doctors}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<form th:action="${editMode} ? @{/doctors/{id}(id=${doctorId})} : @{/doctors}" th:object="${doctor}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <h6 class="text-primary mb-3">اطلاعات هویتی و حرفه‌ای</h6>
+        <div class="row g-3 mb-4">
+            <div th:replace="~{fragments/form :: input('شماره نظام پزشکی', 'medicalCode', 'text', ${editMode})}"></div>
+            <div th:replace="~{fragments/form :: input('کد ملی', 'nationalId', 'text', ${editMode})}"></div>
+            <div th:replace="~{fragments/form :: input('نام', 'firstName', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('نام خانوادگی', 'lastName', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('تخصص', 'specialization', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('هزینه ویزیت', 'visitFee', 'number', false)}"></div>
+            <div class="col-md-6">
+                <label class="form-label" for="departmentId">بخش</label>
+                <select class="form-select" th:field="*{departmentId}" th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <!-- inactive departments can only stay selected, not be newly chosen -->
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                            th:disabled="${!d.active and d.id != doctor.departmentId}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{departmentId}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: select('جنسیت', 'gender', ${genders}, 'gender')}"></div>
+            <div th:replace="~{fragments/form :: input('تاریخ تولد', 'birthDate', 'date', false)}"></div>
+        </div>
+        <h6 class="text-primary mb-3">اطلاعات تماس</h6>
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('تلفن', 'phoneNumber', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: textarea('نشانی', 'address', 2)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(${editMode} ? @{/doctors/{id}(id=${doctorId})} : @{/doctors})}"></div>
+</form>
+</main>
+</body>
+</html>

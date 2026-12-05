@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('پرونده پزشکی', ~{::main}, 'patients')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-journal-medical me-2"></i>پرونده #<span th:text="${medicalRecord.id}">1</span></h4>
+    <a th:href="@{/medical-records(patientId=${medicalRecord.patientId})}" class="btn btn-outline-secondary">بازگشت به پرونده‌ها</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3"><div class="card-body"><dl class="row mb-0">
+            <dt class="col-sm-3">بیمار</dt>
+            <dd class="col-sm-9"><a th:href="@{/patients/{id}(id=${medicalRecord.patientId})}" th:text="${medicalRecord.patientName}"></a></dd>
+            <dt class="col-sm-3">پزشک</dt><dd class="col-sm-9" th:text="${medicalRecord.doctorName}"></dd>
+            <dt class="col-sm-3">تاریخ مراجعه</dt>
+            <dd class="col-sm-9"><span th:replace="~{fragments/ui :: dt(${medicalRecord.visitDate})}"></span></dd>
+            <dt class="col-sm-3">سابقه پزشکی</dt>
+            <dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.medicalHistory} ?: '—'">—</dd>
+        </dl></div></div>
+
+        <!-- only a doctor edits; the others see the text -->
+        <form th:if="${me.doctor}" th:action="@{/medical-records/{id}(id=${medicalRecord.id})}" th:object="${recordForm}"
+              method="post" class="card">
+            <div class="card-header">علائم، تشخیص و توضیحات پزشک</div>
+            <div class="card-body">
+                <div th:replace="~{fragments/form :: errors}"></div>
+                <input type="hidden" th:field="*{patientId}">
+                <div class="row g-3">
+                    <div th:replace="~{fragments/form :: textarea('علائم بیمار', 'symptoms', 3)}"></div>
+                    <div th:replace="~{fragments/form :: textarea('تشخیص', 'diagnosis', 3)}"></div>
+                    <div th:replace="~{fragments/form :: textarea('توضیحات پزشک', 'doctorNotes', 3)}"></div>
+                </div>
+            </div>
+            <div th:replace="~{fragments/form :: actions(@{/medical-records(patientId=${medicalRecord.patientId})})}"></div>
+        </form>
+        <div th:unless="${me.doctor}" class="card"><div class="card-body"><dl class="row mb-0">
+            <dt class="col-sm-3">علائم</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.symptoms} ?: '—'">—</dd>
+            <dt class="col-sm-3">تشخیص</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.diagnosis} ?: '—'">—</dd>
+            <dt class="col-sm-3">توضیحات</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.doctorNotes} ?: '—'">—</dd>
+        </dl></div></div>
+    </div>
+
+    <div class="col-lg-5"><div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>نسخه‌ها</span>
+            <form th:if="${me.doctor}" th:action="@{/prescriptions}" method="post">
+                <input type="hidden" name="recordId" th:value="${medicalRecord.id}">
+                <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>نسخه جدید</button>
+            </form>
+        </div>
+        <div class="list-group list-group-flush">
+            <a th:each="p : ${prescriptions}" th:href="@{/prescriptions/{id}(id=${p.id})}"
+               class="list-group-item list-group-item-action d-flex justify-content-between">
+                <span><span th:replace="~{fragments/ui :: dt(${p.prescriptionDate})}"></span>
+                    <small class="text-muted" th:text="${'(' + #lists.size(p.items) + ' قلم)'}"></small></span>
+                <span class="badge" th:classappend="${p.finalized} ? 'text-bg-success' : 'text-bg-secondary'"
+                      th:text="${p.finalized} ? 'نهایی' : 'پیش‌نویس'"></span>
+            </a>
+            <div class="list-group-item text-muted" th:if="${#lists.isEmpty(prescriptions)}">نسخه‌ای ثبت نشده است.</div>
+        </div>
+    </div></div>
+</div>
+</main>
+</body>
+</html>

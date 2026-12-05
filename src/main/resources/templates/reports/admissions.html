@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش بستری ها', ~{::main}, 'reports')}">
+<body>
+<main>
+<h4 class="mb-3"><i class="bi bi-hospital me-2"></i>گزارش بستری</h4>
+<form th:replace="~{fragments/ui :: dateRange(@{/reports/admissions}, ${startDate}, ${endDate})}"></form>
+<div class="row g-3">
+    <div class="col-sm-4"><div class="card"><div class="card-body">
+        <div class="text-muted">بستری‌های جدید در بازه</div><div class="fs-3 fw-bold" th:text="${report.admissions}">0</div></div></div></div>
+    <div class="col-sm-4"><div class="card"><div class="card-body">
+        <div class="text-muted">ترخیص‌ها در بازه</div><div class="fs-3 fw-bold" th:text="${report.discharges}">0</div></div></div></div>
+    <div class="col-sm-4"><div class="card"><div class="card-body">
+        <div class="text-muted">هم‌اکنون بستری</div><div class="fs-3 fw-bold" th:text="${report.currentlyAdmitted}">0</div></div></div></div>
+</div>
+</main>
+</body>
+</html>

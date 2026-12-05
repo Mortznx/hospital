@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('کاربران', ~{::main}, 'users')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-person-gear me-2"></i>کاربران سیستم</h4>
+    <a th:href="@{/users/new}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>کاربر جدید</a>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>نام کاربری</th><th>نقش</th><th>پزشک</th><th>وضعیت</th><th>تاریخ ایجاد</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="u : ${users}">
+        <td><a th:href="@{/users/{id}(id=${u.id})}" th:text="${u.username}">user</a></td>
+        <td th:text="#{|role.${u.role}|}">نقش</td>
+        <td th:text="${u.doctorName} ?: '—'">—</td>
+        <td><span th:replace="~{fragments/ui :: active(${u.enabled})}"></span></td>
+        <td><span th:replace="~{fragments/ui :: day(${u.createdAt})}"></span></td>
+        <td class="text-end"><a th:href="@{/users/{id}(id=${u.id})}" class="btn btn-sm btn-outline-primary">مدیریت</a></td>
+    </tr>
+    </tbody>
+</table></div></div>
+</main>
+</body>
+</html>

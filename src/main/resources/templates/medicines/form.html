@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم دارو', ~{::main}, 'medicines')}">
+<body>
+<main>
+<h4 class="mb-3" th:text="${editMode} ? 'ویرایش دارو' : 'داروی جدید'">فرم</h4>
+<form th:action="${editMode} ? @{/medicines/{id}(id=${medicineId})} : @{/medicines}" th:object="${medicine}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('نام دارو (یکتا)', 'name', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('واحد (قرص، کپسول، آمپول...)', 'unit', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات', 'description', 2)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/medicines})}"></div>
+</form>
+</main>
+</body>
+</html>

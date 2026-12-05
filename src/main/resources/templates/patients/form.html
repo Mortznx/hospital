@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم بیمار', ~{::main}, 'patients')}">
+<body>
+<main>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0" th:text="${editMode} ? 'ویرایش بیمار' : 'ثبت بیمار جدید'">فرم</h4>
+        <a th:href="${editMode} ? @{/patients/{id}(id=${patientId})} : @{/patients}"
+           class="btn btn-outline-secondary">بازگشت</a>
+    </div>
+
+    <form th:action="${editMode} ? @{/patients/{id}(id=${patientId})} : @{/patients}"
+          th:object="${patient}" method="post" class="card">
+        <div class="card-body">
+
+            <!-- خطاهای قانون کسب‌وکار (کد ملی یا کد بیمار تکراری و...) -->
+            <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+            </div>
+
+            <h6 class="text-primary mb-3">اطلاعات هویتی</h6>
+            <div class="row g-3 mb-4">
+                <!-- در ویرایش، کد بیمار و کد ملی فقط‌خواندنی‌اند -->
+                <div th:replace="~{fragments/form :: input('کد بیمار', 'patientCode', 'text', ${editMode})}"></div>
+                <div th:replace="~{fragments/form :: input('کد ملی', 'nationalId', 'text', ${editMode})}"></div>
+                <div th:replace="~{fragments/form :: input('نام', 'firstName', 'text', false)}"></div>
+                <div th:replace="~{fragments/form :: input('نام خانوادگی', 'lastName', 'text', false)}"></div>
+                <div th:replace="~{fragments/form :: input('نام پدر', 'fatherName', 'text', false)}"></div>
+                <div th:replace="~{fragments/form :: input('تاریخ تولد', 'birthDate', 'date', false)}"></div>
+                <div th:replace="~{fragments/form :: input('محل تولد', 'birthPlace', 'text', false)}"></div>
+
+                <div class="col-md-3">
+                    <label class="form-label" for="gender">جنسیت</label>
+                    <select class="form-select" th:field="*{gender}"
+                            th:classappend="${#fields.hasErrors('gender')} ? 'is-invalid'">
+                        <option value="">— انتخاب —</option>
+                        <option th:each="g : ${genders}" th:value="${g}" th:text="#{|gender.${g}|}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{gender}"></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="maritalStatus">وضعیت تأهل</label>
+                    <select class="form-select" th:field="*{maritalStatus}"
+                            th:classappend="${#fields.hasErrors('maritalStatus')} ? 'is-invalid'">
+                        <option value="">— انتخاب —</option>
+                        <option th:each="m : ${maritalStatuses}" th:value="${m}" th:text="#{|maritalStatus.${m}|}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{maritalStatus}"></div>
+                </div>
+            </div>
+
+            <h6 class="text-primary mb-3">اطلاعات تماس</h6>
+            <div class="row g-3 mb-4">
+                <div th:replace="~{fragments/form :: input('تلفن', 'phoneNumber', 'text', false)}"></div>
+                <div th:replace="~{fragments/form :: input('شماره همراه (تماس اضطراری)', 'emergencyContact', 'text', false)}"></div>
+                <div th:replace="~{fragments/form :: input('نام همراه', 'companionName', 'text', false)}"></div>
+                <div class="col-12">
+                    <label class="form-label" for="address">نشانی</label>
+                    <textarea class="form-control" rows="2" th:field="*{address}"
+                              th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'"></textarea>
+                    <div class="invalid-feedback" th:errors="*{address}"></div>
+                </div>
+            </div>
+
+            <h6 class="text-primary mb-3">اطلاعات پزشکی</h6>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label" for="bloodType">گروه خونی</label>
+                    <select class="form-select" th:field="*{bloodType}"
+                            th:classappend="${#fields.hasErrors('bloodType')} ? 'is-invalid'">
+                        <option value="">— انتخاب —</option>
+                        <option th:each="b : ${bloodTypes}" th:value="${b}" th:text="${b}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{bloodType}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>ذخیره</button>
+            <a th:href="${editMode} ? @{/patients/{id}(id=${patientId})} : @{/patients}"
+               class="btn btn-outline-secondary">انصراف</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

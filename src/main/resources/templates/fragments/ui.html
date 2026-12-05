@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<span th:fragment="active(v)" class="badge" th:classappend="${v} ? 'text-bg-success' : 'text-bg-secondary'"
+      th:text="${v} ? 'فعال' : 'غیرفعال'"></span>
+
+<!-- enum badge: kind = message-key prefix, v = enum value (colors come from CSS .status-VALUE) -->
+<span th:fragment="status(kind, v)" class="badge" th:classappend="'status-' + ${v}"
+      th:text="#{|${kind}.${v}|}"></span>
+
+<th:block th:fragment="dl(label, v)">
+    <dt class="col-sm-4" th:text="${label}"></dt>
+    <dd class="col-sm-8" th:text="${v} ?: '—'"></dd>
+</th:block>
+
+<span th:fragment="dt(v)" th:text="${v != null} ? ${#temporals.format(v, 'yyyy/MM/dd HH:mm')} : '—'"></span>
+<span th:fragment="day(v)" th:text="${v != null} ? ${#temporals.format(v, 'yyyy/MM/dd')} : '—'"></span>
+<!-- amounts are shown without decimals (assumes a currency without fractions) -->
+<span th:fragment="money(v)" th:text="${#numbers.formatDecimal(v, 0, 'COMMA', 0, 'POINT')}"></span>
+
+<!-- POST button; hidden when show is false; data-confirm is handled by a script in the layout -->
+<form th:fragment="post(show, url, icon, label, cls, confirm)" th:if="${show}" th:action="${url}"
+      method="post" class="d-inline" th:attr="data-confirm=${confirm}">
+    <button type="submit" th:class="'btn btn-sm ' + ${cls}">
+        <i th:class="'bi ' + ${icon} + ' me-1'"></i><span th:text="${label}"></span>
+    </button>
+</form>
+
+<nav th:fragment="pager(page, base)" th:if="${page.totalPages > 1}">
+    <ul class="pagination mb-0">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="@{${base}(page=${page.number - 1})}">قبلی</a></li>
+        <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+            th:classappend="${i == page.number} ? 'active'">
+            <a class="page-link" th:href="@{${base}(page=${i})}" th:text="${i + 1}">1</a></li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="@{${base}(page=${page.number + 1})}">بعدی</a></li>
+    </ul>
+</nav>
+
+<tr th:fragment="empty(cols, text)">
+    <td th:colspan="${cols}" class="text-center text-muted py-4" th:text="${text}"></td>
+</tr>
+
+<form th:fragment="dateRange(url, start, end)" th:action="${url}" method="get" class="card card-body mb-3 no-print">
+    <div class="row g-2 align-items-end">
+        <div class="col-sm-4"><label class="form-label">از تاریخ</label>
+            <input type="date" name="startDate" th:value="${start}" class="form-control" required></div>
+        <div class="col-sm-4"><label class="form-label">تا تاریخ</label>
+            <input type="date" name="endDate" th:value="${end}" class="form-control" required></div>
+        <div class="col-sm-4"><button class="btn btn-primary w-100" type="submit">نمایش گزارش</button></div>
+    </div>
+</form>
+
+</body>
+</html>

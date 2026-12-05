@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('بستری بیمار', ~{::main}, 'admissions')}">
+<body>
+<main>
+<h4 class="mb-3">بستری بیمار</h4>
+<div class="card mb-3" th:if="${selectedPatient != null}"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+</div></div>
+<form th:action="@{/admissions}" th:object="${admission}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <input type="hidden" th:field="*{patientId}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="bedId">تخت (فقط تخت‌های آزاد)</label>
+                <select class="form-select" th:field="*{bedId}" th:classappend="${#fields.hasErrors('bedId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="b : ${availableBeds}" th:value="${b.id}" th:text="${'اتاق ' + b.roomNumber + ' - تخت ' + b.bedNumber}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{bedId}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: textarea('علت بستری', 'admissionReason', 2)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/patients})}"></div>
+</form>
+</main>
+</body>
+</html>

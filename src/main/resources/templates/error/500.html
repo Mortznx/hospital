@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>خطای درخواست | سامانه بیمارستان</title>
+    <th:block th:replace="~{fragments/assets :: styles}"></th:block>
+</head>
+<body>
+<main class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm"><div class="card-body p-4 text-center">
+                <i class="bi bi-exclamation-triangle fs-1 text-warning"></i>
+                <h4 class="mt-2">۵۰۰ | مشکلی در سمت سرور رخ داده است. لطفا کمی بعد دوباره تلاش کنید.</h4>
+                <p class="text-muted"
+                   th:text="${#strings.isEmpty(message)} ? 'مشکلی در سمت سرور رخ داده است. لطفا کمی بعد دوباره تلاش کنید.' : ${message}">پیام</p>
+                <a class="btn btn-primary" th:href="@{/dashboard}">بازگشت به داشبورد</a>
+            </div></div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

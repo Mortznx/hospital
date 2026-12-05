@@ -1,0 +1,179 @@
+package com.morteza.hospital.controller;
+
+import com.morteza.hospital.dto.DoctorDTO;
+import com.morteza.hospital.dto.MedicalRecordDTO;
+import com.morteza.hospital.entity.MedicalRecord;
+import com.morteza.hospital.exception.DuplicateResourceException;
+import com.morteza.hospital.mapper.DoctorMapper;
+import com.morteza.hospital.mapper.MedicalRecordMapper;
+import com.morteza.hospital.mapper.PatientMapper;
+import com.morteza.hospital.mapper.PrescriptionMapper;
+import com.morteza.hospital.service.DoctorService;
+import com.morteza.hospital.service.MedicalRecordService;
+import com.morteza.hospital.service.PatientService;
+import com.morteza.hospital.service.PrescriptionService;
+import jakarta.validation.Valid;
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+
+@Controller
+@RequestMapping("/medical-records")
+public class MedicalRecordController {
+
+    /** پرونده‌ی پزشکی فقط برای مدیر و پزشک. */
+    private static final String MEDICAL = "hasAnyRole('ADMIN','DOCTOR')";
+
+    private final MedicalRecordService medicalRecordService;
+    private final PrescriptionService prescriptionService;
+    private final PatientService patientService;
+    private final DoctorService doctorService;
+    private final MedicalRecordMapper medicalRecordMapper;
+    private final PrescriptionMapper prescriptionMapper;
+    private final PatientMapper patientMapper;
+    private final DoctorMapper doctorMapper;
+
+    public MedicalRecordController(MedicalRecordService medicalRecordService,
+                                   PrescriptionService prescriptionService,
+                                   PatientService patientService,
+                                   DoctorService doctorService,
+                                   MedicalRecordMapper medicalRecordMapper,
+                                   PrescriptionMapper prescriptionMapper,
+                                   PatientMapper patientMapper,
+                                   DoctorMapper doctorMapper) {
+        this.medicalRecordService = medicalRecordService;
+        this.prescriptionService = prescriptionService;
+        this.patientService = patientService;
+        this.doctorService = doctorService;
+        this.medicalRecordMapper = medicalRecordMapper;
+        this.prescriptionMapper = prescriptionMapper;
+        this.patientMapper = patientMapper;
+        this.doctorMapper = doctorMapper;
+    }
+
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
+    }
+
+    // ---------- فهرست و جزئیات ----------
+
+    @GetMapping
+    @PreAuthorize(MEDICAL)
+    public String listPatientRecords(@RequestParam Long patientId, Model model) {
+        model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(patientId)));
+        model.addAttribute("records", medicalRecordService.getPatientMedicalHistory(patientId).stream()
+                .map(medicalRecordMapper::toResponse)
+                .toList());
+        return "medical-records/list";
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize(MEDICAL)
+    public String showRecordDetails(@PathVariable Long id, Model model) {
+        MedicalRecord medicalRecord = medicalRecordService.getMedicalRecordById(id);
+        model.addAttribute("recordForm", medicalRecordMapper.toForm(medicalRecord));
+        populateDetails(model, medicalRecord);
+        return "medical-records/details";
+    }
+
+    // ---------- ثبت ----------
+
+    @GetMapping("/new")
+    @PreAuthorize(MEDICAL)
+    public String showCreateRecordForm(@RequestParam(required = false) Long patientId,
+                                       @RequestParam(required = false) Long doctorId,
+                                       @RequestParam(required = false) Long appointmentId,
+                                       Model model,
+                                       RedirectAttributes redirectAttributes) {
+        if (patientId == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "برای ثبت پرونده ابتدا بیمار را از فهرست انتخاب کنید.");
+            return "redirect:/patients";
+        }
+        model.addAttribute("recordForm",
+                new MedicalRecordDTO(patientId, doctorId, appointmentId, null, null, null, null));
+        populateCreateForm(model, patientId);
+        return "medical-records/form";
+    }
+
+    @PostMapping
+    @PreAuthorize(MEDICAL)
+    public String createRecord(@Valid @ModelAttribute("recordForm") MedicalRecordDTO dto,
+                               BindingResult result,
+                               Model model,
+                               RedirectAttributes redirectAttributes) {
+        if (!result.hasErrors()) {
+            try {
+                MedicalRecord saved = medicalRecordService.createMedicalRecord(dto);
+                redirectAttributes.addFlashAttribute("successMessage", "پرونده‌ی پزشکی ثبت شد.");
+                return "redirect:/medical-records/" + saved.getId();
+            } catch (DuplicateResourceException | IllegalArgumentException | IllegalStateException e) {
+                // نوبت نامعتبر یا تکراری، بیمار یا پزشک غیرفعال، ناهماهنگی نوبت با بیمار/پزشک
+                result.reject("record.invalid", e.getMessage());
+            }
+        }
+        populateCreateForm(model, dto.patientId());
+        return "medical-records/form";
+    }
+
+    // ---------- ویرایش (فرم در صفحه‌ی جزئیات) ----------
+
+    /**
+     * فقط علائم، تشخیص و توضیحات قابل ویرایش‌اند. فرم باید patientId و doctorId را به‌صورت hidden
+     * بفرستد (DTO آن‌ها را الزامی می‌داند)؛ در ویرایش نادیده گرفته می‌شوند.
+     */
+    @PostMapping("/{id}")
+    @PreAuthorize(MEDICAL)
+    public String updateRecord(@PathVariable Long id,
+                               @Valid @ModelAttribute("recordForm") MedicalRecordDTO dto,
+                               BindingResult result,
+                               Model model,
+                               RedirectAttributes redirectAttributes) {
+        if (!result.hasErrors()) {
+            try {
+                medicalRecordService.updateRecord(id, dto);
+                redirectAttributes.addFlashAttribute("successMessage", "پرونده به‌روزرسانی شد.");
+                return "redirect:/medical-records/" + id;
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                result.reject("record.invalid", e.getMessage());
+            }
+        }
+        populateDetails(model, medicalRecordService.getMedicalRecordById(id));
+        return "medical-records/details";
+    }
+
+    // ---------- کمکی ----------
+
+    private void populateDetails(Model model, MedicalRecord medicalRecord) {
+        model.addAttribute("medicalRecord", medicalRecordMapper.toResponse(medicalRecord));
+        model.addAttribute("prescriptions",
+                prescriptionService.getPrescriptionsByMedicalRecord(medicalRecord.getId()).stream()
+                        .map(prescriptionMapper::toResponse)
+                        .toList());
+    }
+
+    private void populateCreateForm(Model model, Long patientId) {
+        if (patientId != null) {
+            model.addAttribute("selectedPatient",
+                    patientMapper.toDto(patientService.getPatientById(patientId)));
+        }
+        List<DoctorDTO> doctors = doctorService.getActiveDoctors().stream()
+                .map(doctorMapper::toDto)
+                .toList();
+        model.addAttribute("doctors", doctors);
+    }
+}

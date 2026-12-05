@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('ثبت پرونده', ~{::main}, 'patients')}">
+<body>
+<main>
+<h4 class="mb-3">ثبت پرونده‌ی پزشکی</h4>
+<div class="card mb-3" th:if="${selectedPatient != null}"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+</div></div>
+<form th:action="@{/medical-records}" th:object="${recordForm}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <input type="hidden" th:field="*{patientId}">
+        <input type="hidden" th:field="*{appointmentId}">
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: textarea('علائم بیمار', 'symptoms', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('سابقه پزشکی', 'medicalHistory', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('تشخیص', 'diagnosis', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات پزشک', 'doctorNotes', 3)}"></div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">پزشکِ پرونده، کاربر واردشده است و تاریخ مراجعه همین لحظه ثبت می‌شود.</p>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/patients})}"></div>
+</form>
+</main>
+</body>
+</html>

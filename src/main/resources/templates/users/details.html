@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('مدیریت کاربر', ~{::main}, 'users')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-person-gear me-2"></i><span th:text="${user.username}">user</span>
+        <span th:replace="~{fragments/ui :: active(${user.enabled})}"></span></h4>
+    <a th:href="@{/users}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">اطلاعات</div><div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-4">نقش</dt><dd class="col-sm-8" th:text="#{|role.${user.role}|}"></dd>
+        <th:block th:replace="~{fragments/ui :: dl('پزشک مرتبط', ${user.doctorName})}"></th:block>
+        <dt class="col-sm-4">تاریخ ایجاد</dt><dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${user.createdAt})}"></span></dd>
+    </dl>
+    <hr>
+    <form th:replace="~{fragments/ui :: post(${user.enabled and user.id != selfId}, @{/users/{id}/disable(id=${user.id})}, 'bi-person-x', 'غیرفعال‌سازی حساب', 'btn-outline-danger', 'این حساب غیرفعال شود؟')}"></form>
+    <form th:replace="~{fragments/ui :: post(${!user.enabled}, @{/users/{id}/enable(id=${user.id})}, 'bi-person-check', 'فعال‌سازی حساب', 'btn-outline-success', null)}"></form>
+    </div></div></div>
+
+    <div class="col-lg-6">
+        <form th:action="@{/users/{id}/role(id=${user.id})}" method="post" class="card mb-3">
+            <div class="card-header">تغییر نقش</div>
+            <div class="card-body">
+                <select name="role" id="roleSel" class="form-select mb-2">
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="#{|role.${r}|}" th:selected="${r == user.role}"></option>
+                </select>
+                <div id="doctorBox2" class="d-none">
+                    <select name="doctorId" class="form-select">
+                        <option value="">— پزشک —</option>
+                        <option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.firstName + ' ' + d.lastName + ' — ' + d.specialization}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-footer"><button class="btn btn-primary">ذخیره‌ی نقش</button></div>
+        </form>
+        <form th:action="@{/users/{id}/password(id=${user.id})}" method="post" class="card" data-confirm="رمز عبور این کاربر عوض شود؟">
+            <div class="card-header">تعیین رمز عبور جدید</div>
+            <div class="card-body"><input type="password" name="newPassword" class="form-control" placeholder="حداقل ۸ کاراکتر" required></div>
+            <div class="card-footer"><button class="btn btn-outline-primary">تغییر رمز</button></div>
+        </form>
+    </div>
+</div>
+<script>
+(function () {
+    var sel = document.getElementById('roleSel'), box = document.getElementById('doctorBox2');
+    function toggle() { box.classList.toggle('d-none', sel.value !== 'DOCTOR'); }
+    sel.addEventListener('change', toggle); toggle();
+})();
+</script>
+</main>
+</body>
+</html>

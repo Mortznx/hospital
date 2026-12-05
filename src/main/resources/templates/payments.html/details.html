@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('رسید پرداخت', ~{::main}, 'invoices')}">
+<body>
+<main>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-receipt-cutoff me-2"></i>رسید پرداخت #<span th:text="${payment.id}">1</span></h4>
+    <div class="d-flex gap-2 no-print">
+        <a th:href="@{/invoices/{id}(id=${payment.invoiceId})}" class="btn btn-outline-secondary">بازگشت به صورت‌حساب</a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>چاپ</button>
+    </div>
+</div>
+<div class="card"><div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">بیمار</dt><dd class="col-sm-9" th:text="${payment.patientName}"></dd>
+    <dt class="col-sm-3">صورت‌حساب</dt><dd class="col-sm-9" th:text="${'#' + payment.invoiceId}"></dd>
+    <dt class="col-sm-3">مبلغ</dt><dd class="col-sm-9"><strong><span th:replace="~{fragments/ui :: money(${payment.amount})}"></span></strong></dd>
+    <dt class="col-sm-3">تاریخ</dt><dd class="col-sm-9"><span th:replace="~{fragments/ui :: dt(${payment.paymentDate})}"></span></dd>
+    <dt class="col-sm-3">روش</dt><dd class="col-sm-9" th:text="#{|paymentMethod.${payment.paymentMethod}|}"></dd>
+    <th:block th:replace="~{fragments/ui :: dl('شماره پیگیری', ${payment.transactionReference})}"></th:block>
+</dl></div></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('بیماران', ~{::main}, 'patients')}">
+<body>
+<main>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h4 class="mb-0"><i class="bi bi-people me-2"></i>بیماران</h4>
+        <a th:if="${me.frontDesk}" th:href="@{/patients/new}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>ثبت بیمار جدید
+        </a>
+    </div>
+
+    <!-- جست‌وجو (بر اساس نام خانوادگی) -->
+    <form th:action="@{/patients}" method="get" class="card card-body mb-3">
+        <div class="input-group">
+            <input type="search" name="q" th:value="${q}" class="form-control"
+                   placeholder="جست‌وجو بر اساس نام خانوادگی">
+            <button class="btn btn-outline-primary" type="submit"><i class="bi bi-search me-1"></i>جست‌وجو</button>
+            <a th:if="${q != null}" th:href="@{/patients}" class="btn btn-outline-secondary">پاک کردن</a>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>کد بیمار</th>
+                    <th>نام و نام خانوادگی</th>
+                    <th>کد ملی</th>
+                    <th>تلفن</th>
+                    <th>وضعیت</th>
+                    <th class="text-end">عملیات</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${patientsPage.content}">
+                    <td th:text="${p.patientCode}">P-0001</td>
+                    <td>
+                        <a th:href="@{/patients/{id}(id=${p.id})}" class="text-decoration-none"
+                           th:text="${p.firstName + ' ' + p.lastName}">نام</a>
+                    </td>
+                    <td th:text="${p.nationalId}">0000000000</td>
+                    <td th:text="${p.phoneNumber} ?: '—'">—</td>
+                    <td>
+                        <span class="badge" th:classappend="${p.active} ? 'text-bg-success' : 'text-bg-secondary'"
+                              th:text="${p.active} ? 'فعال' : 'غیرفعال'">وضعیت</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a th:href="@{/patients/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary"
+                           title="جزئیات"><i class="bi bi-eye"></i></a>
+                        <a th:if="${me.frontDesk}" th:href="@{/patients/{id}/edit(id=${p.id})}"
+                           class="btn btn-sm btn-outline-secondary" title="ویرایش"><i class="bi bi-pencil"></i></a>
+                        <form th:if="${me.frontDesk and p.active}"
+                              th:action="@{/patients/{id}/deactivate(id=${p.id})}" method="post" class="d-inline"
+                              onsubmit="return confirm('این بیمار غیرفعال شود؟')">
+                            <button class="btn btn-sm btn-outline-danger" title="غیرفعال‌سازی"><i class="bi bi-person-x"></i></button>
+                        </form>
+                        <form th:if="${me.frontDesk and !p.active}"
+                              th:action="@{/patients/{id}/activate(id=${p.id})}" method="post" class="d-inline">
+                            <button class="btn btn-sm btn-outline-success" title="فعال‌سازی"><i class="bi bi-person-check"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${patientsPage.empty}">
+                    <td colspan="6" class="text-center text-muted py-4">بیماری پیدا نشد.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+        <small class="text-muted">
+            نمایش <span th:text="${patientsPage.numberOfElements}">0</span>
+            از <span th:text="${patientsPage.totalElements}">0</span> بیمار
+        </small>
+
+        <!-- صفحه‌بندی (نتیجه‌ی جست‌وجو همیشه یک صفحه است) -->
+        <nav th:if="${patientsPage.totalPages > 1}">
+            <ul class="pagination mb-0">
+                <li class="page-item" th:classappend="${patientsPage.first} ? 'disabled'">
+                    <a class="page-link" th:href="@{/patients(page=${patientsPage.number - 1})}">قبلی</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, patientsPage.totalPages - 1)}"
+                    th:classappend="${i == patientsPage.number} ? 'active'">
+                    <a class="page-link" th:href="@{/patients(page=${i})}" th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${patientsPage.last} ? 'disabled'">
+                    <a class="page-link" th:href="@{/patients(page=${patientsPage.number + 1})}">بعدی</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات بیمار', ~{::main}, 'patients')}">
+<body>
+<main>
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div>
+            <h4 class="mb-1" th:text="${patient.firstName + ' ' + patient.lastName}">نام</h4>
+            <span class="badge" th:classappend="${patient.active} ? 'text-bg-success' : 'text-bg-secondary'"
+                  th:text="${patient.active} ? 'فعال' : 'غیرفعال'">وضعیت</span>
+            <span class="text-muted ms-2">کد بیمار: <span th:text="${patient.patientCode}">P-0001</span></span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/patients}" class="btn btn-outline-secondary">بازگشت به فهرست</a>
+            <a th:if="${me.frontDesk}" th:href="@{/patients/{id}/edit(id=${patient.id})}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i>ویرایش
+            </a>
+            <form th:if="${me.frontDesk and patient.active}"
+                  th:action="@{/patients/{id}/deactivate(id=${patient.id})}" method="post"
+                  onsubmit="return confirm('این بیمار غیرفعال شود؟')">
+                <button class="btn btn-outline-danger"><i class="bi bi-person-x me-1"></i>غیرفعال‌سازی</button>
+            </form>
+            <form th:if="${me.frontDesk and !patient.active}"
+                  th:action="@{/patients/{id}/activate(id=${patient.id})}" method="post">
+                <button class="btn btn-outline-success"><i class="bi bi-person-check me-1"></i>فعال‌سازی</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">اطلاعات بیمار</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">کد ملی</dt>
+                        <dd class="col-sm-8" th:text="${patient.nationalId}">—</dd>
+
+                        <dt class="col-sm-4">نام پدر</dt>
+                        <dd class="col-sm-8" th:text="${patient.fatherName} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">تاریخ تولد</dt>
+                        <dd class="col-sm-8"
+                            th:text="${patient.birthDate != null} ? ${#temporals.format(patient.birthDate, 'yyyy/MM/dd')} : '—'">—</dd>
+
+                        <dt class="col-sm-4">محل تولد</dt>
+                        <dd class="col-sm-8" th:text="${patient.birthPlace} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">جنسیت</dt>
+                        <dd class="col-sm-8">
+                            <span th:if="${patient.gender != null}" th:text="#{|gender.${patient.gender}|}"></span>
+                            <span th:if="${patient.gender == null}">—</span>
+                        </dd>
+
+                        <dt class="col-sm-4">وضعیت تأهل</dt>
+                        <dd class="col-sm-8">
+                            <span th:if="${patient.maritalStatus != null}" th:text="#{|maritalStatus.${patient.maritalStatus}|}"></span>
+                            <span th:if="${patient.maritalStatus == null}">—</span>
+                        </dd>
+
+                        <dt class="col-sm-4">گروه خونی</dt>
+                        <dd class="col-sm-8" th:text="${patient.bloodType} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">تلفن</dt>
+                        <dd class="col-sm-8" th:text="${patient.phoneNumber} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">نام همراه</dt>
+                        <dd class="col-sm-8" th:text="${patient.companionName} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">شماره همراه (تماس اضطراری)</dt>
+                        <dd class="col-sm-8" th:text="${patient.emergencyContact} ?: '—'">—</dd>
+
+                        <dt class="col-sm-4">نشانی</dt>
+                        <dd class="col-sm-8" th:text="${patient.address} ?: '—'">—</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <!-- دسترسی سریع به بخش‌های مرتبط (هر کدام فقط برای نقش‌های مجاز) -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">دسترسی سریع</div>
+                <div class="list-group list-group-flush">
+                    <a th:if="${me.frontDesk}" class="list-group-item list-group-item-action"
+                       th:href="@{/appointments/new(patientId=${patient.id})}"><i class="bi bi-calendar-plus me-2"></i>ثبت نوبت</a>
+                    <a th:if="${me.frontDesk}" class="list-group-item list-group-item-action"
+                       th:href="@{/admissions/new(patientId=${patient.id})}"><i class="bi bi-hospital me-2"></i>بستری کردن</a>
+                    <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
+                       th:href="@{/appointments(patientId=${patient.id})}"><i class="bi bi-calendar-check me-2"></i>نوبت‌های بیمار</a>
+                    <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
+                       th:href="@{/admissions(patientId=${patient.id})}"><i class="bi bi-clock-history me-2"></i>سابقه‌ی بستری</a>
+                    <a th:if="${me.admin or me.doctor}" class="list-group-item list-group-item-action"
+                       th:href="@{/medical-records(patientId=${patient.id})}"><i class="bi bi-journal-medical me-2"></i>پرونده‌های پزشکی</a>
+                    <a th:if="${me.doctor}" class="list-group-item list-group-item-action"
+                       th:href="@{/medical-records/new(patientId=${patient.id})}"><i class="bi bi-journal-plus me-2"></i>ثبت پرونده‌ی جدید</a>
+                    <a th:if="${me.finance}" class="list-group-item list-group-item-action"
+                       th:href="@{/invoices(patientId=${patient.id})}"><i class="bi bi-receipt me-2"></i>صورت‌حساب‌های بیمار</a>
+                    <form th:if="${me.finance}" th:action="@{/invoices}" method="post" class="list-group-item">
+                        <input type="hidden" name="patientId" th:value="${patient.id}">
+                        <button class="btn btn-sm btn-outline-primary w-100">
+                            <i class="bi bi-receipt-cutoff me-1"></i>صدور صورت‌حساب جدید
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

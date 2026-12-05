@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات اتاق ها', ~{::main}, 'rooms')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-door-closed me-2"></i>اتاق <span th:text="${room.roomNumber}">101</span>
+        <span class="badge text-bg-light" th:text="${room.departmentName}"></span></h4>
+    <a th:href="@{/rooms}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <form th:if="${me.admin}" th:action="@{/rooms/{id}(id=${roomId})}" th:object="${roomForm}" method="post" class="card">
+            <div class="card-header">ویرایش اتاق</div>
+            <div class="card-body">
+                <div th:replace="~{fragments/form :: errors}"></div>
+                <div th:replace="~{rooms/form :: fields}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: actions(@{/rooms})}"></div>
+        </form>
+        <div th:unless="${me.admin}" class="card"><div class="card-body"><dl class="row mb-0">
+            <th:block th:replace="~{fragments/ui :: dl('بخش', ${room.departmentName})}"></th:block>
+            <th:block th:replace="~{fragments/ui :: dl('طبقه', ${room.floor})}"></th:block>
+            <dt class="col-sm-4">نوع</dt><dd class="col-sm-8" th:text="#{|roomType.${room.roomType}|}"></dd>
+        </dl></div></div>
+    </div>
+    <div class="col-lg-6"><div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>تخت‌ها (<span th:text="${availableBedsCount}">0</span> آزاد)</span>
+            <a th:if="${me.admin}" th:href="@{/beds/new(roomId=${roomId})}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>تخت جدید</a>
+        </div>
+        <table class="table align-middle mb-0">
+            <tbody>
+            <tr th:each="b : ${beds}">
+                <td><a th:href="@{/beds/{id}(id=${b.id})}" th:text="${'تخت ' + b.bedNumber}">تخت</a></td>
+                <td><span th:replace="~{fragments/ui :: status('bedStatus', ${b.status})}"></span></td>
+            </tr>
+            <th:block th:if="${#lists.isEmpty(beds)}"><tr th:replace="~{fragments/ui :: empty(2, 'تختی ثبت نشده است.')}"></tr></th:block>
+            </tbody>
+        </table>
+    </div></div>
+</div>
+</main>
+</body>
+</html>

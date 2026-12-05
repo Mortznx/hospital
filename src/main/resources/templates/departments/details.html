@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات بخش', ~{::main}, 'departments')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-building me-2"></i><span th:text="${department.name}">بخش</span>
+        <span th:replace="~{fragments/ui :: active(${departmentActive})}"></span></h4>
+    <a th:href="@{/departments}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <form th:if="${me.admin}" th:action="@{/departments/{id}(id=${departmentId})}" th:object="${department}"
+              method="post" class="card">
+            <div class="card-header">ویرایش اطلاعات</div>
+            <div class="card-body">
+                <div th:replace="~{fragments/form :: errors}"></div>
+                <div th:replace="~{departments/form :: fields}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: actions(@{/departments})}"></div>
+        </form>
+        <div th:unless="${me.admin}" class="card"><div class="card-body"><dl class="row mb-0">
+            <th:block th:replace="~{fragments/ui :: dl('تلفن', ${department.phoneNumber})}"></th:block>
+            <th:block th:replace="~{fragments/ui :: dl('توضیحات', ${department.description})}"></th:block>
+        </dl></div></div>
+    </div>
+    <div class="col-lg-4"><div class="card"><div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" th:href="@{/doctors(departmentId=${departmentId})}"><i class="bi bi-person-badge me-2"></i>پزشکان این بخش</a>
+        <a class="list-group-item list-group-item-action" th:href="@{/rooms(departmentId=${departmentId})}"><i class="bi bi-door-closed me-2"></i>اتاق‌های این بخش</a>
+        <div class="list-group-item" th:if="${me.admin}">
+            <form th:replace="~{fragments/ui :: post(${departmentActive}, @{/departments/{id}/deactivate(id=${departmentId})}, 'bi-x-circle', 'غیرفعال‌سازی بخش', 'btn-outline-danger', 'این بخش غیرفعال شود؟')}"></form>
+            <form th:replace="~{fragments/ui :: post(${!departmentActive}, @{/departments/{id}/activate(id=${departmentId})}, 'bi-check-circle', 'فعال‌سازی بخش', 'btn-outline-success', null)}"></form>
+        </div>
+    </div></div></div>
+</div>
+</main>
+</body>
+</html>

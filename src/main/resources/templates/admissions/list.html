@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('بستری ها', ~{::main}, 'admissions')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-hospital me-2"></i><span th:text="${patientId == null} ? 'بیماران بستری' : 'سابقه‌ی بستری بیمار'">بستری‌ها</span></h4>
+    <a th:if="${patientId != null}" th:href="@{/admissions}" class="btn btn-sm btn-outline-secondary">نمایش بستری‌های فعال</a>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>بیمار</th><th>اتاق / تخت</th><th>تاریخ بستری</th><th>مدت</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="a : ${admissions}">
+        <td><a th:href="@{/patients/{id}(id=${a.patientId})}" th:text="${a.patientName}">بیمار</a></td>
+        <td th:text="${a.roomNumber + ' / ' + a.bedNumber}">101 / 1</td>
+        <td><span th:replace="~{fragments/ui :: dt(${a.admissionDate})}"></span></td>
+        <td th:text="${a.stayDuration.toDays() + ' روز و ' + a.stayDuration.toHoursPart() + ' ساعت'}">—</td>
+        <td><span th:replace="~{fragments/ui :: status('admissionStatus', ${a.status})}"></span></td>
+        <td class="text-end"><a th:href="@{/admissions/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(admissions)}"><tr th:replace="~{fragments/ui :: empty(6, 'بستری‌ای پیدا نشد.')}"></tr></th:block>
+    </tbody>
+</table></div></div>
+</main>
+</body>
+</html>

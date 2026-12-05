@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات صورت حساب', ~{::main}, 'invoices')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-receipt me-2"></i>صورت‌حساب #<span th:text="${invoice.id}">1</span>
+        <span th:replace="~{fragments/ui :: status('invoiceStatus', ${invoice.status})}"></span></h4>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a th:href="@{/invoices}" class="btn btn-outline-secondary">بازگشت</a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>چاپ</button>
+        <a th:if="${invoice.payable}" th:href="@{/payments/new(invoiceId=${invoice.id})}" class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>پرداخت</a>
+        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' and !#lists.isEmpty(invoice.items)}, @{/invoices/{id}/issue(id=${invoice.id})}, 'bi-send-check', 'صدور صورت‌حساب', 'btn-primary', 'بعد از صدور، اقلام قابل ویرایش نیستند. ادامه می‌دهید؟')}"></form>
+        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' or invoice.status.name() == 'ISSUED'}, @{/invoices/{id}/cancel(id=${invoice.id})}, 'bi-x-circle', 'لغو', 'btn-outline-danger', 'صورت‌حساب لغو شود؟')}"></form>
+    </div>
+</div>
+<p>بیمار: <a th:href="@{/patients/{id}(id=${invoice.patientId})}" th:text="${invoice.patientName}"></a>
+   <span class="text-muted ms-3">تاریخ: <span th:replace="~{fragments/ui :: day(${invoice.issueDate})}"></span></span></p>
+
+<div class="card mb-3"><div class="table-responsive">
+<table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>شرح</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    <tr th:each="it : ${invoice.items}">
+        <td th:text="${it.description}">شرح</td>
+        <td th:text="${it.quantity}">1</td>
+        <td><span th:replace="~{fragments/ui :: money(${it.unitPrice})}"></span></td>
+        <td><span th:replace="~{fragments/ui :: money(${it.totalPrice})}"></span></td>
+        <td class="no-print text-end">
+            <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT'}, @{/invoices/{i}/items/{it}/remove(i=${invoice.id}, it=${it.id})}, 'bi-trash', 'حذف', 'btn-outline-danger', 'این قلم حذف شود؟')}"></form>
+        </td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(invoice.items)}"><tr th:replace="~{fragments/ui :: empty(5, 'قلمی ثبت نشده است.')}"></tr></th:block>
+    </tbody>
+    <tfoot class="table-light">
+        <tr><th colspan="3">مبلغ کل</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.totalAmount})}"></span></th></tr>
+        <tr><th colspan="3">پرداخت‌شده</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.paidAmount})}"></span></th></tr>
+        <tr><th colspan="3">باقی‌مانده</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.remainingAmount})}"></span></th></tr>
+    </tfoot>
+</table></div></div>
+
+<form th:if="${invoice.status.name() == 'DRAFT'}" th:action="@{/invoices/{id}/items(id=${invoice.id})}"
+      th:object="${itemForm}" method="post" class="card mb-3 no-print">
+    <div class="card-header">افزودن قلم</div>
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('شرح هزینه (ویزیت، بستری، خدمات...)', 'description', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('تعداد', 'quantity', 'number', false)}"></div>
+            <div th:replace="~{fragments/form :: input('قیمت واحد', 'unitPrice', 'number', false)}"></div>
+        </div>
+    </div>
+    <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>افزودن</button></div>
+</form>
+
+<div class="card" th:if="${!#lists.isEmpty(invoice.payments)}"><div class="card-header">پرداخت‌ها</div>
+<table class="table align-middle mb-0">
+    <tbody>
+    <tr th:each="p : ${invoice.payments}">
+        <td><span th:replace="~{fragments/ui :: dt(${p.paymentDate})}"></span></td>
+        <td th:text="#{|paymentMethod.${p.paymentMethod}|}">روش</td>
+        <td th:text="${p.transactionReference} ?: '—'">—</td>
+        <td><span th:replace="~{fragments/ui :: money(${p.amount})}"></span></td>
+        <td class="text-end no-print"><a th:href="@{/payments/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">رسید</a></td>
+    </tr>
+    </tbody>
+</table></div>
+</main>
+</body>
+</html>

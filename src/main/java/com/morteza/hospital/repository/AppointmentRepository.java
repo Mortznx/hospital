@@ -1,0 +1,53 @@
+package com.morteza.hospital.repository;
+
+import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.enums.AppointmentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+
+    @Override
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findByPatientId(Long patientId);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findByDoctorId(Long doctorId);
+
+    List<Appointment> findByAppointmentDateTimeBetween(LocalDateTime start, LocalDateTime end);
+
+    // کنترل تداخل: نوبت‌های فعال پزشک یا بیمار در یک بازه
+    List<Appointment> findByDoctorIdAndStatusInAndAppointmentDateTimeBetween(
+            Long doctorId, Collection<AppointmentStatus> statuses,
+            LocalDateTime start, LocalDateTime end);
+
+    List<Appointment> findByPatientIdAndStatusInAndAppointmentDateTimeBetween(
+            Long patientId, Collection<AppointmentStatus> statuses,
+            LocalDateTime start, LocalDateTime end);
+
+    @Query("""
+            select a.status as status, count(a) as total
+            from Appointment a
+            where a.appointmentDateTime >= :start and a.appointmentDateTime < :end
+            group by a.status
+            """)
+    List<StatusCount> summarizeByStatus(@Param("start") LocalDateTime start,
+                                        @Param("end") LocalDateTime end);
+
+    interface StatusCount {
+        AppointmentStatus getStatus();
+
+        long getTotal();
+    }
+}

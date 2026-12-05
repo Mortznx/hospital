@@ -1,0 +1,34 @@
+package com.morteza.hospital.repository;
+
+import com.morteza.hospital.entity.Admission;
+import com.morteza.hospital.enums.AdmissionStatus;
+
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface AdmissionRepository extends JpaRepository<Admission, Long> {
+
+    @Query("select count(a) from Admission a where a.admissionDate >= :start and a.admissionDate < :end")
+    long countAdmittedBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    @Query("select count(a) from Admission a where a.dischargeDate >= :start and a.dischargeDate < :end")
+    long countDischargedBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    boolean existsByPatientIdAndStatus(Long patientId, AdmissionStatus status);
+
+    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
+    List<Admission> findByPatientId(Long patientId);
+    
+    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
+    List<Admission> findByStatus(AdmissionStatus status);
+
+    long countByStatus(AdmissionStatus status);
+
+    Optional<Admission> findByBedIdAndStatus(Long bedId, AdmissionStatus status);
+}

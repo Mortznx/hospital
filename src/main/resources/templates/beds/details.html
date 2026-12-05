@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات تخت ها', ~{::main}, 'beds')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-grid me-2"></i>تخت <span th:text="${bed.bedNumber}">1</span> - اتاق <span th:text="${bed.roomNumber}">101</span></h4>
+    <a th:href="@{/rooms/{id}(id=${bed.roomId})}" class="btn btn-outline-secondary">بازگشت به اتاق</a>
+</div>
+<div class="card"><div class="card-body">
+    <p>وضعیت: <span th:replace="~{fragments/ui :: status('bedStatus', ${bed.status})}"></span></p>
+    <div class="d-flex flex-wrap gap-2">
+        <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() == 'AVAILABLE'}, @{/beds/{id}/maintenance(id=${bed.id})}, 'bi-tools', 'قرار دادن در تعمیر', 'btn-outline-warning', 'این تخت در وضعیت تعمیرات قرار گیرد؟')}"></form>
+        <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() != 'AVAILABLE'}, @{/beds/{id}/release(id=${bed.id})}, 'bi-unlock', 'آزادسازی تخت', 'btn-outline-success', 'تخت آزاد شود؟')}"></form>
+    </div>
+    <p class="text-muted small mt-3 mb-0">تختِ دارای بستری فعال از اینجا آزاد نمی‌شود؛ باید بیمار ترخیص یا منتقل شود.</p>
+</div></div>
+</main>
+</body>
+</html>

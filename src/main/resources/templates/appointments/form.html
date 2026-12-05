@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('ثبت نوبت', ~{::main}, 'appointments')}">
+<body>
+<main>
+<h4 class="mb-3">ثبت نوبت جدید</h4>
+<div class="card mb-3" th:if="${selectedPatient != null}"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+</div></div>
+<form th:action="@{/appointments}" th:object="${appointment}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <input type="hidden" th:field="*{patientId}">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="doctorId">پزشک</label>
+                <select class="form-select" th:field="*{doctorId}" th:classappend="${#fields.hasErrors('doctorId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="d : ${doctors}" th:value="${d.id}"
+                            th:text="${d.firstName + ' ' + d.lastName + ' — ' + d.specialization}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{doctorId}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: input('زمان نوبت', 'appointmentDateTime', 'datetime-local', false)}"></div>
+            <div th:replace="~{fragments/form :: textarea('علت مراجعه', 'reason', 2)}"></div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">زمان باید داخل ساعت کاری پزشک و بدون تداخل با نوبت‌های دیگر پزشک یا بیمار باشد.</p>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/appointments})}"></div>
+</form>
+</main>
+</body>
+</html>

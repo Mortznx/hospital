@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش نوبت ها', ~{::main}, 'reports')}">
+<body>
+<main>
+<h4 class="mb-3"><i class="bi bi-calendar-check me-2"></i>گزارش نوبت‌ها</h4>
+<form th:replace="~{fragments/ui :: dateRange(@{/reports/appointments}, ${startDate}, ${endDate})}"></form>
+<div class="card mb-3"><div class="card-body">
+    <div class="text-muted">کل نوبت‌ها در بازه</div>
+    <div class="fs-3 fw-bold" th:text="${report.totalAppointments}">0</div>
+</div></div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">به تفکیک وضعیت</div>
+    <table class="table mb-0"><tbody>
+        <tr th:each="e : ${report.countByStatus}">
+            <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${e.key})}"></span></td>
+            <td th:text="${e.value}">0</td>
+        </tr>
+    </tbody></table></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-body"><canvas id="chart" height="200"></canvas></div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>var labels = [], values = [];</script>
+<th:block th:each="e : ${report.countByStatus}">
+    <script th:inline="javascript">
+        labels.push(/*[[#{|appointmentStatus.${e.key}|}]]*/ 'x');
+        values.push(/*[[${e.value}]]*/ 0);
+    </script>
+</th:block>
+<script>
+new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: { labels: labels, datasets: [{ label: 'تعداد نوبت', data: values }] },
+    options: { plugins: { legend: { display: false } } }
+});
+</script>
+</main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات بستری', ~{::main}, 'admissions')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0">بستری #<span th:text="${admission.id}">1</span>
+        <span th:replace="~{fragments/ui :: status('admissionStatus', ${admission.status})}"></span></h4>
+    <a th:href="@{/admissions}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-4">بیمار</dt>
+        <dd class="col-sm-8"><a th:href="@{/patients/{id}(id=${admission.patientId})}" th:text="${admission.patientName}"></a></dd>
+        <dt class="col-sm-4">اتاق / تخت</dt><dd class="col-sm-8" th:text="${admission.roomNumber + ' / ' + admission.bedNumber}"></dd>
+        <dt class="col-sm-4">تاریخ بستری</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${admission.admissionDate})}"></span></dd>
+        <dt class="col-sm-4">تاریخ ترخیص</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${admission.dischargeDate})}"></span></dd>
+        <dt class="col-sm-4">مدت بستری</dt>
+        <dd class="col-sm-8" th:text="${admission.stayDuration.toDays() + ' روز و ' + admission.stayDuration.toHoursPart() + ' ساعت'}"></dd>
+        <th:block th:replace="~{fragments/ui :: dl('علت بستری', ${admission.admissionReason})}"></th:block>
+    </dl></div></div></div>
+    <div class="col-lg-5" th:if="${admission.status.name() == 'ADMITTED' and (me.frontDesk or me.doctor)}">
+        <div class="card"><div class="card-header">عملیات</div><div class="card-body d-grid gap-3">
+            <form th:action="@{/admissions/{id}/transfer(id=${admission.id})}" method="post">
+                <label class="form-label">انتقال به تخت دیگر</label>
+                <div class="input-group">
+                    <select name="newBedId" class="form-select" required>
+                        <option value="">— تخت آزاد —</option>
+                        <option th:each="b : ${availableBeds}" th:value="${b.id}" th:text="${'اتاق ' + b.roomNumber + ' - تخت ' + b.bedNumber}"></option>
+                    </select>
+                    <button class="btn btn-outline-primary">انتقال</button>
+                </div>
+            </form>
+            <form th:replace="~{fragments/ui :: post(true, @{/admissions/{id}/discharge(id=${admission.id})}, 'bi-box-arrow-right', 'ترخیص بیمار', 'btn-success', 'بیمار ترخیص شود؟')}"></form>
+        </div></div>
+    </div>
+</div>
+</main>
+</body>
+</html>

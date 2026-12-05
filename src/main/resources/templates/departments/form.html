@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('بخش جدید', ~{::main}, 'departments')}">
+<body>
+<main>
+<h4 class="mb-3">بخش جدید</h4>
+<form th:action="@{/departments}" th:object="${department}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3" th:fragment="fields">
+            <div th:replace="~{fragments/form :: input('نام بخش', 'name', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('تلفن', 'phoneNumber', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات', 'description', 3)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/departments})}"></div>
+</form>
+</main>
+</body>
+</html>

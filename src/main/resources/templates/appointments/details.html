@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات نوبت ها', ~{::main}, 'appointments')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0">نوبت #<span th:text="${appointment.id}">1</span>
+        <span th:replace="~{fragments/ui :: status('appointmentStatus', ${appointment.status})}"></span></h4>
+    <a th:href="@{/appointments}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><div class="card-body"><dl class="row mb-0">
+        <dt class="col-sm-4">بیمار</dt>
+        <dd class="col-sm-8"><a th:href="@{/patients/{id}(id=${appointment.patientId})}" th:text="${appointment.patientName}"></a></dd>
+        <dt class="col-sm-4">پزشک</dt><dd class="col-sm-8" th:text="${appointment.doctorName}"></dd>
+        <dt class="col-sm-4">زمان نوبت</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${appointment.appointmentDateTime})}"></span></dd>
+        <th:block th:replace="~{fragments/ui :: dl('علت مراجعه', ${appointment.reason})}"></th:block>
+        <th:block th:if="${appointment.cancellationReason != null}"
+                  th:replace="~{fragments/ui :: dl('علت لغو', ${appointment.cancellationReason})}"></th:block>
+        <dt class="col-sm-4">ثبت‌شده در</dt>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${appointment.createdAt})}"></span></dd>
+    </dl></div></div></div>
+
+    <div class="col-lg-5"><div class="card"><div class="card-header">عملیات</div><div class="card-body d-grid gap-3">
+        <form th:replace="~{fragments/ui :: post(${me.frontDesk and appointment.status.name() == 'PENDING'}, @{/appointments/{id}/confirm(id=${appointment.id})}, 'bi-check-circle', 'تأیید نوبت', 'btn-success', null)}"></form>
+        <form th:replace="~{fragments/ui :: post(${(me.frontDesk or me.doctor) and appointment.status.name() == 'CONFIRMED'}, @{/appointments/{id}/complete(id=${appointment.id})}, 'bi-clipboard-check', 'ثبت انجام ملاقات', 'btn-primary', 'ملاقات انجام‌شده ثبت شود؟')}"></form>
+        <form th:replace="~{fragments/ui :: post(${(me.frontDesk or me.doctor) and appointment.status.name() == 'CONFIRMED'}, @{/appointments/{id}/no-show(id=${appointment.id})}, 'bi-person-dash', 'عدم مراجعه بیمار', 'btn-outline-secondary', 'عدم مراجعه ثبت شود؟')}"></form>
+        <a th:if="${me.doctor and (appointment.status.name() == 'CONFIRMED' or appointment.status.name() == 'COMPLETED')}"
+           th:href="@{/medical-records/new(patientId=${appointment.patientId}, appointmentId=${appointment.id})}"
+           class="btn btn-outline-primary"><i class="bi bi-journal-plus me-1"></i>ثبت پرونده‌ی پزشکی</a>
+
+        <form th:if="${me.frontDesk and (appointment.status.name() == 'PENDING' or appointment.status.name() == 'CONFIRMED')}"
+              th:action="@{/appointments/{id}/reschedule(id=${appointment.id})}" method="post">
+            <label class="form-label">زمان جدید</label>
+            <div class="input-group">
+                <input type="datetime-local" name="newDateTime" class="form-control" required>
+                <button class="btn btn-outline-primary">جابه‌جایی</button>
+            </div>
+        </form>
+        <form th:if="${me.frontDesk and (appointment.status.name() == 'PENDING' or appointment.status.name() == 'CONFIRMED')}"
+              th:action="@{/appointments/{id}/cancel(id=${appointment.id})}" method="post" data-confirm="نوبت لغو شود؟">
+            <label class="form-label">لغو نوبت</label>
+            <div class="input-group">
+                <input type="text" name="reason" class="form-control" placeholder="علت لغو" required>
+                <button class="btn btn-outline-danger">لغو</button>
+            </div>
+        </form>
+    </div></div></div>
+</div>
+</main>
+</body>
+</html>
