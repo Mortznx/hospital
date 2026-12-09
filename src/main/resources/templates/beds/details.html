@@ -7,13 +7,64 @@
     <h4 class="mb-0"><i class="bi bi-grid me-2"></i>تخت <span th:text="${bed.bedNumber}">1</span> - اتاق <span th:text="${bed.roomNumber}">101</span></h4>
     <a th:href="@{/rooms/{id}(id=${bed.roomId})}" class="btn btn-outline-secondary">بازگشت به اتاق</a>
 </div>
+
 <div class="card"><div class="card-body">
-    <p>وضعیت: <span th:replace="~{fragments/ui :: status('bedStatus', ${bed.status})}"></span></p>
-    <div class="d-flex flex-wrap gap-2">
-        <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() == 'AVAILABLE'}, @{/beds/{id}/maintenance(id=${bed.id})}, 'bi-tools', 'قرار دادن در تعمیر', 'btn-outline-warning', 'این تخت در وضعیت تعمیرات قرار گیرد؟')}"></form>
-        <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() != 'AVAILABLE'}, @{/beds/{id}/release(id=${bed.id})}, 'bi-unlock', 'آزادسازی تخت', 'btn-outline-success', 'تخت آزاد شود؟')}"></form>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <p class="mb-0">وضعیت: <span th:replace="~{fragments/ui :: status('bedStatus', ${bed.status})}"></span></p>
+        <div class="d-flex flex-wrap gap-2">
+            <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() == 'AVAILABLE'}, @{/beds/{id}/maintenance(id=${bed.id})}, 'bi-tools', 'قرار دادن در تعمیر', 'btn-outline-warning', 'این تخت در وضعیت تعمیرات قرار گیرد؟')}"></form>
+            <form th:replace="~{fragments/ui :: post(${me.frontDesk and bed.status.name() != 'AVAILABLE'}, @{/beds/{id}/release(id=${bed.id})}, 'bi-unlock', 'آزادسازی تخت', 'btn-outline-success', 'تخت آزاد شود؟')}"></form>
+        </div>
     </div>
     <p class="text-muted small mt-3 mb-0">تختِ دارای بستری فعال از اینجا آزاد نمی‌شود؛ باید بیمار ترخیص یا منتقل شود.</p>
+</div></div>
+
+<!-- بیمار بستریِ فعال این تخت با اطلاعات کامل؛ اگر تخت اشغال نباشد این کارت نمایش داده نمی‌شود -->
+<div class="card mt-3" th:if="${patient != null}">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-person-vcard me-1"></i>بیمار این تخت</span>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/patients/{id}(id=${patient.id})}"><i class="bi bi-person me-1"></i>پرونده‌ی بیمار</a>
+            <a class="btn btn-sm btn-outline-secondary" th:if="${admission != null}" th:href="@{/admissions/{id}(id=${admission.id})}"><i class="bi bi-hospital me-1"></i>جزئیات بستری</a>
+            <a class="btn btn-sm btn-outline-secondary" th:href="@{/admissions(patientId=${patient.id})}"><i class="bi bi-clock-history me-1"></i>سابقه‌ی بستری</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <h5 class="mb-0" th:text="${patient.firstName + ' ' + patient.lastName}">نام بیمار</h5>
+            <span class="badge" th:classappend="${patient.active} ? 'text-bg-success' : 'text-bg-secondary'"
+                  th:text="${patient.active} ? 'فعال' : 'غیرفعال'">وضعیت</span>
+            <span class="text-muted">کد بیمار: <strong th:text="${patient.patientCode}">P-0001</strong></span>
+        </div>
+        <dl class="row mb-0">
+            <dt class="col-sm-4">کد ملی</dt><dd class="col-sm-8" th:text="${patient.nationalId} ?: '—'">—</dd>
+            <dt class="col-sm-4">نام پدر</dt><dd class="col-sm-8" th:text="${patient.fatherName} ?: '—'">—</dd>
+            <dt class="col-sm-4">تاریخ تولد</dt><dd class="col-sm-8" th:text="${patient.birthDate != null} ? ${#temporals.format(patient.birthDate, 'yyyy/MM/dd')} : '—'">—</dd>
+            <dt class="col-sm-4">محل تولد</dt><dd class="col-sm-8" th:text="${patient.birthPlace} ?: '—'">—</dd>
+            <dt class="col-sm-4">جنسیت</dt><dd class="col-sm-8">
+                <span th:if="${patient.gender != null}" th:text="#{|gender.${patient.gender}|}"></span>
+                <span th:if="${patient.gender == null}">—</span>
+            </dd>
+            <dt class="col-sm-4">وضعیت تأهل</dt><dd class="col-sm-8">
+                <span th:if="${patient.maritalStatus != null}" th:text="#{|maritalStatus.${patient.maritalStatus}|}"></span>
+                <span th:if="${patient.maritalStatus == null}">—</span>
+            </dd>
+            <dt class="col-sm-4">گروه خونی</dt><dd class="col-sm-8" th:text="${patient.bloodType} ?: '—'">—</dd>
+            <dt class="col-sm-4">تلفن</dt><dd class="col-sm-8" th:text="${patient.phoneNumber} ?: '—'">—</dd>
+            <dt class="col-sm-4">نام همراه</dt><dd class="col-sm-8" th:text="${patient.companionName} ?: '—'">—</dd>
+            <dt class="col-sm-4">شماره همراه (تماس اضطراری)</dt><dd class="col-sm-8" th:text="${patient.emergencyContact} ?: '—'">—</dd>
+            <dt class="col-sm-4">نشانی</dt><dd class="col-sm-8" th:text="${patient.address} ?: '—'">—</dd>
+        </dl>
+        <hr>
+        <dl class="row mb-0" th:if="${admission != null}">
+            <dt class="col-sm-4">تاریخ بستری</dt><dd class="col-sm-8" th:text="${admission.admissionDate != null} ? ${#temporals.format(admission.admissionDate, 'yyyy/MM/dd HH:mm')} : '—'">—</dd>
+            <dt class="col-sm-4">علت بستری</dt><dd class="col-sm-8" th:text="${admission.admissionReason} ?: '—'">—</dd>
+            <dt class="col-sm-4">مدت بستری</dt><dd class="col-sm-8" th:text="${admission.stayDuration.toDays() + ' روز، ' + admission.stayDuration.toHoursPart() + ' ساعت، ' + admission.stayDuration.toMinutesPart() + ' دقیقه'}">—</dd>
+        </dl>
+    </div>
+</div>
+<div class="card mt-3" th:if="${patient == null}"><div class="card-body text-muted">
+    <i class="bi bi-person-x me-1"></i>این تخت بیمار بستری ندارد.
 </div></div>
 </main>
 </body>

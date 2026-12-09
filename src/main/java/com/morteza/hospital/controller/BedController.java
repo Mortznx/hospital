@@ -7,6 +7,9 @@ import com.morteza.hospital.mapper.BedMapper;
 import com.morteza.hospital.mapper.RoomMapper;
 import com.morteza.hospital.service.BedService;
 import com.morteza.hospital.service.RoomService;
+import com.morteza.hospital.service.AdmissionService;
+import com.morteza.hospital.mapper.AdmissionMapper;
+import com.morteza.hospital.mapper.PatientMapper;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -40,13 +43,22 @@ public class BedController {
     private final RoomService roomService;
     private final BedMapper bedMapper;
     private final RoomMapper roomMapper;
+    private final AdmissionService admissionService;   // ← جدید
+    private final AdmissionMapper admissionMapper;     // ← جدید
+    private final PatientMapper patientMapper;         // ← جدید
 
     public BedController(BedService bedService, RoomService roomService,
-                         BedMapper bedMapper, RoomMapper roomMapper) {
+                     AdmissionService admissionService,
+                     BedMapper bedMapper, RoomMapper roomMapper,
+                     AdmissionMapper admissionMapper,
+                     PatientMapper patientMapper) {
         this.bedService = bedService;
         this.roomService = roomService;
+        this.admissionService = admissionService;
         this.bedMapper = bedMapper;
         this.roomMapper = roomMapper;
+        this.admissionMapper = admissionMapper;
+        this.patientMapper = patientMapper;
     }
 
     @InitBinder
@@ -76,6 +88,11 @@ public class BedController {
     @GetMapping("/{id}")
     public String showBedDetails(@PathVariable Long id, Model model) {
         model.addAttribute("bed", bedMapper.toDto(bedService.getBedById(id)));
+        // بیمار بستریِ فعال این تخت (در صورت وجود) با اطلاعات کامل
+        admissionService.getActiveAdmissionByBedId(id).ifPresent(a -> {
+            model.addAttribute("admission", admissionMapper.toResponse(a));
+            model.addAttribute("patient", patientMapper.toDto(a.getPatient()));
+        });
         return "beds/details";
     }
 
