@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +24,10 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     List<Patient> findByLastNameContainingIgnoreCase(String lastName);
 
+    long countByActiveTrue();
+
     boolean existsByNationalId(String nationalId);
 
-    long countByActiveTrue();
+    @Query("select max(p.patientCode) from Patient p where p.patientCode like 'P-______'")
+    Optional<String> findMaxGeneratedPatientCode();
 }

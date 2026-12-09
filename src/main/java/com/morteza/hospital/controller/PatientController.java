@@ -104,8 +104,7 @@ public class PatientController {
                                 RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                Patient saved = patientService.registerPatient(patientMapper.toEntity(dto));
-                redirectAttributes.addFlashAttribute("successMessage", "بیمار با موفقیت ثبت شد.");
+                Patient saved = patientService.registerPatient(dto);                redirectAttributes.addFlashAttribute("successMessage", "بیمار با موفقیت ثبت شد.");
                 return "redirect:/patients/" + saved.getId();
             } catch (DuplicateResourceException | IllegalArgumentException e) {
                 result.reject("patient.invalid", e.getMessage());

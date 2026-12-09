@@ -20,8 +20,9 @@
 
             <h6 class="text-primary mb-3">اطلاعات هویتی</h6>
             <div class="row g-3 mb-4">
-                <!-- در ویرایش، کد بیمار و کد ملی فقط‌خواندنی‌اند -->
-                <div th:replace="~{fragments/form :: input('کد بیمار', 'patientCode', 'text', ${editMode})}"></div>
+                <!-- در ثبت، کد بیمار توسط سیستم تولید می‌شود؛ در ویرایش، کد بیمار و کد ملی فقط‌خواندنی‌اند -->
+                <th:block th:if="${editMode}"><div th:replace="~{fragments/form :: input('کد بیمار', 'patientCode', 'text', true)}"></div></th:block>
+                <div th:unless="${editMode}" class="col-md-6"><label class="form-label" for="patientCode">کد بیمار</label><input class="form-control" type="text" value="پس از ثبت توسط سیستم تخصیص می‌یابد" disabled></div>
                 <div th:replace="~{fragments/form :: input('کد ملی', 'nationalId', 'text', ${editMode})}"></div>
                 <div th:replace="~{fragments/form :: input('نام', 'firstName', 'text', false)}"></div>
                 <div th:replace="~{fragments/form :: input('نام خانوادگی', 'lastName', 'text', false)}"></div>

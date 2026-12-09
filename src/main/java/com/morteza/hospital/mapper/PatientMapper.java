@@ -18,10 +18,15 @@ public class PatientMapper {
 
     /** فقط برای ثبت بیمار جدید؛ سازنده‌ی Entity اعتبارسنجی را انجام می‌دهد. */
     public Patient toEntity(PatientDTO dto) {
+        return toEntity(dto, dto.patientCode());
+    }
+
+    /** ثبت با کد تولیدشده توسط سیستم؛ patientCode ورودی DTO نادیده گرفته می‌شود. */
+    public Patient toEntity(PatientDTO dto, String patientCode) {
         Patient patient = new Patient(
                 dto.firstName(), dto.lastName(), dto.nationalId(),
                 dto.phoneNumber(), dto.birthDate(), dto.gender(), dto.address(),
-                dto.patientCode(), dto.bloodType(), dto.emergencyContact());
+                patientCode, dto.bloodType(), dto.emergencyContact());
         patient.updateProfileInfo(
                 dto.fatherName(), dto.maritalStatus(), dto.birthPlace(), dto.companionName());
         return patient;

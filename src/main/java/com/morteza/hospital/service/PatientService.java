@@ -4,6 +4,7 @@ import com.morteza.hospital.dto.PatientDTO;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.exception.ResourceNotFoundException;
+import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -18,30 +19,40 @@ import java.util.List;
 public class PatientService {
 
     private final PatientRepository patientRepository;
+    private final PatientMapper patientMapper;
 
-    public PatientService(PatientRepository patientRepository) {
+    public PatientService(PatientRepository patientRepository,PatientMapper patientMapper) {
         this.patientRepository = patientRepository;
+        this.patientMapper = patientMapper;
     }
 
     // ---------- ثبت و ویرایش ----------
 
     @Transactional
-    public Patient registerPatient(Patient patient) {
-        if (patient == null) {
-            throw new IllegalArgumentException("patient must not be null");
+    public Patient registerPatient(PatientDTO dto) {
+        if (dto == null) {
+            throw new IllegalArgumentException("dto must not be null");
         }
-        if (patientRepository.existsByNationalId(patient.getNationalId())) {
+        if (patientRepository.existsByNationalId(dto.nationalId())) {
             throw new DuplicateResourceException("a patient with this national id already exists");
         }
-        if (patientRepository.findByPatientCode(patient.getPatientCode()).isPresent()) {
-            throw new DuplicateResourceException("a patient with this patient code already exists");
-        }
+        Patient patient = patientMapper.toEntity(dto, generateNextPatientCode());
         try {
             return patientRepository.save(patient);
         } catch (DataIntegrityViolationException e) {
-            // دو درخواست هم‌زمان از چک بالا رد شده‌اند؛ unique دیتابیس آخرین سد است
             throw new DuplicateResourceException("national id or patient code already exists");
         }
+    }
+
+    private String generateNextPatientCode() {
+        String max = patientRepository.findMaxGeneratedPatientCode().orElse("P-000000");
+        long next;
+        try {
+            next = Long.parseLong(max.substring(2)) + 1;
+        } catch (NumberFormatException e) {
+            next = 1;
+        }
+        return String.format("P-%06d", next);
     }
 
     /** فقط فیلدهای قابل‌ویرایش اعمال می‌شود؛ کد ملی و کد بیمار تغییر نمی‌کنند. */
