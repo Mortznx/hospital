@@ -12,9 +12,12 @@ import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.MedicalRecordService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.service.PrescriptionService;
+import com.morteza.hospital.enums.UserRole;
+import com.morteza.hospital.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -45,6 +48,7 @@ public class MedicalRecordController {
     private final PrescriptionMapper prescriptionMapper;
     private final PatientMapper patientMapper;
     private final DoctorMapper doctorMapper;
+    
 
     public MedicalRecordController(MedicalRecordService medicalRecordService,
                                    PrescriptionService prescriptionService,
@@ -97,6 +101,7 @@ public class MedicalRecordController {
     public String showCreateRecordForm(@RequestParam(required = false) Long patientId,
                                        @RequestParam(required = false) Long doctorId,
                                        @RequestParam(required = false) Long appointmentId,
+                                       @AuthenticationPrincipal CustomUserDetails me,
                                        Model model,
                                        RedirectAttributes redirectAttributes) {
         if (patientId == null) {
@@ -104,21 +109,40 @@ public class MedicalRecordController {
                     "برای ثبت پرونده ابتدا بیمار را از فهرست انتخاب کنید.");
             return "redirect:/patients";
         }
+        Long effectiveDoctorId = resolveDoctorId(me, doctorId);
+        if (isDoctor(me) && effectiveDoctorId == null) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "حساب شما به هیچ پزشکی متصل نیست؛ ابتدا حساب را به پزشک وصل کنید.");
+            return "redirect:/appointments";
+        }
         model.addAttribute("recordForm",
-                new MedicalRecordDTO(patientId, doctorId, appointmentId, null, null, null, null));
+                new MedicalRecordDTO(patientId, effectiveDoctorId, appointmentId, null, null, null, null));
+        model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
         populateCreateForm(model, patientId);
         return "medical-records/form";
     }
 
-    @PostMapping
+        @PostMapping
     @PreAuthorize(MEDICAL)
     public String createRecord(@Valid @ModelAttribute("recordForm") MedicalRecordDTO dto,
                                BindingResult result,
                                Model model,
-                               RedirectAttributes redirectAttributes) {
+                               RedirectAttributes redirectAttributes,
+                               @AuthenticationPrincipal CustomUserDetails me) {
+        // برای پزشک، پزشکِ پرونده همیشه همان حساب وارد‌شده است (نادیده گرفتن مقدار فرم)
+        Long effectiveDoctorId = resolveDoctorId(me, dto.doctorId());
+        if (!result.hasErrors() && effectiveDoctorId == null) {
+            if (isDoctor(me)) {
+                result.reject("record.doctor", "حساب شما به هیچ پزشکی متصل نیست.");
+            } else {
+                result.rejectValue("doctorId", "record.doctor", "پزشک را انتخاب کنید.");
+            }
+        }
+        MedicalRecordDTO effective = new MedicalRecordDTO(dto.patientId(), effectiveDoctorId,
+                dto.appointmentId(), dto.symptoms(), dto.medicalHistory(), dto.diagnosis(), dto.doctorNotes());
         if (!result.hasErrors()) {
             try {
-                MedicalRecord saved = medicalRecordService.createMedicalRecord(dto);
+                MedicalRecord saved = medicalRecordService.createMedicalRecord(effective);
                 redirectAttributes.addFlashAttribute("successMessage", "پرونده‌ی پزشکی ثبت شد.");
                 return "redirect:/medical-records/" + saved.getId();
             } catch (DuplicateResourceException | IllegalArgumentException | IllegalStateException e) {
@@ -126,7 +150,8 @@ public class MedicalRecordController {
                 result.reject("record.invalid", e.getMessage());
             }
         }
-        populateCreateForm(model, dto.patientId());
+        model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
+        populateCreateForm(model, effective.patientId());
         return "medical-records/form";
     }
 
@@ -164,6 +189,27 @@ public class MedicalRecordController {
                 prescriptionService.getPrescriptionsByMedicalRecord(medicalRecord.getId()).stream()
                         .map(prescriptionMapper::toResponse)
                         .toList());
+    }
+
+        private boolean isDoctor(CustomUserDetails me) {
+        return me != null && me.getRole() == UserRole.DOCTOR;
+    }
+
+    /** برای نقش پزشک همیشه شناسه‌ی پزشکِ لینک‌شده به حساب برمی‌گردد؛ برای مدیر: همان مقدار درخواستی. */
+    private Long resolveDoctorId(CustomUserDetails me, Long requested) {
+        return isDoctor(me) ? me.getDoctorId() : requested;
+    }
+
+    private String doctorDisplayName(Long doctorId, CustomUserDetails me) {
+        if (!isDoctor(me) || doctorId == null) {
+            return null;
+        }
+        try {
+            var d = doctorService.getDoctorById(doctorId);
+            return d.getFirstName() + " " + d.getLastName();
+        } catch (RuntimeException e) {
+            return me.getUsername();
+        }
     }
 
     private void populateCreateForm(Model model, Long patientId) {

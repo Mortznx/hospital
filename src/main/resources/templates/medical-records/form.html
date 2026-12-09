@@ -13,13 +13,30 @@
         <div th:replace="~{fragments/form :: errors}"></div>
         <input type="hidden" th:field="*{patientId}">
         <input type="hidden" th:field="*{appointmentId}">
+        <div class="row g-3 mb-3">
+            <!-- برای پزشک، پزشکِ پرونده همان حساب وارد‌شده است -->
+            <div class="col-md-6" th:if="${me.doctor}">
+                <label class="form-label">پزشکِ پرونده</label>
+                <input class="form-control" th:value="${lockedDoctorName != null ? lockedDoctorName : me.username}" disabled>
+            </div>
+            <div class="col-md-6" th:unless="${me.doctor}">
+                <label class="form-label" for="doctorId">پزشک *</label>
+                <select class="form-select" th:field="*{doctorId}" id="doctorId"
+                        th:classappend="${#fields.hasErrors('doctorId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="d : ${doctors}" th:value="${d.id}"
+                            th:text="${d.firstName + ' ' + d.lastName + ' — ' + d.specialization}"></option>
+                </select>
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('doctorId')}" th:errors="*{doctorId}"></div>
+            </div>
+        </div>
         <div class="row g-3">
             <div th:replace="~{fragments/form :: textarea('علائم بیمار', 'symptoms', 3)}"></div>
             <div th:replace="~{fragments/form :: textarea('سابقه پزشکی', 'medicalHistory', 3)}"></div>
             <div th:replace="~{fragments/form :: textarea('تشخیص', 'diagnosis', 3)}"></div>
             <div th:replace="~{fragments/form :: textarea('توضیحات پزشک', 'doctorNotes', 3)}"></div>
         </div>
-        <p class="text-muted small mt-3 mb-0">پزشکِ پرونده، کاربر واردشده است و تاریخ مراجعه همین لحظه ثبت می‌شود.</p>
+        <p class="text-muted small mt-3 mb-0">تاریخ مراجعه همین لحظه ثبت می‌شود.</p>
     </div>
     <div th:replace="~{fragments/form :: actions(@{/patients})}"></div>
 </form>

@@ -3,6 +3,7 @@ package com.morteza.hospital.controller;
 import com.morteza.hospital.dto.AppointmentDTO;
 import com.morteza.hospital.dto.AppointmentRequestDTO;
 import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.exception.AppointmentConflictException;
 import com.morteza.hospital.mapper.AppointmentMapper;
 import com.morteza.hospital.mapper.DoctorMapper;
@@ -10,6 +11,7 @@ import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.service.AppointmentService;
 import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.PatientService;
+import com.morteza.hospital.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.data.domain.Page;
@@ -29,7 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -79,7 +81,22 @@ public class AppointmentController {
                                    @RequestParam(required = false) Long patientId,
                                    @RequestParam(defaultValue = "0") int page,
                                    @RequestParam(defaultValue = "20") int size,
+                                   @AuthenticationPrincipal CustomUserDetails me,
                                    Model model) {
+                // پزشک فقط نوبت‌های خودش را می‌بیند؛ فیلترها برای او نادیده گرفته می‌شوند
+        boolean doctorScope = me != null && me.getRole() == UserRole.DOCTOR;
+        if (doctorScope) {
+            if (me.getDoctorId() == null) {
+                model.addAttribute("appointmentsPage", new PageImpl<>(List.of()));
+                model.addAttribute("doctorId", null);
+                model.addAttribute("patientId", null);
+                model.addAttribute("doctorScope", true);
+                model.addAttribute("errorMessage", "حساب شما به هیچ پزشکی متصل نیست.");
+                return "appointments/list";
+            }
+            doctorId = me.getDoctorId();
+            patientId = null;
+        }
         Page<AppointmentDTO> appointments;
         if (doctorId != null) {
             appointments = toPage(appointmentService.getDoctorAppointments(doctorId));
@@ -95,12 +112,20 @@ public class AppointmentController {
         model.addAttribute("appointmentsPage", appointments);
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("patientId", patientId);
+        model.addAttribute("doctorScope", doctorScope);
         return "appointments/list";
     }
 
-    @GetMapping("/{id}")
+        @GetMapping("/{id}")
     @PreAuthorize(STAFF)
-    public String showAppointmentDetails(@PathVariable Long id, Model model) {
+    public String showAppointmentDetails(@PathVariable Long id,
+                                         @AuthenticationPrincipal CustomUserDetails me,
+                                         Model model,
+                                         RedirectAttributes redirectAttributes) {
+        String forbidden = forbidIfNotOwnAppointment(id, me, redirectAttributes);
+        if (forbidden != null) {
+            return forbidden;
+        }
         model.addAttribute("appointment", appointmentMapper.toDto(appointmentService.getAppointmentById(id)));
         return "appointments/details";
     }
@@ -173,19 +198,44 @@ public class AppointmentController {
     /** اضافه‌ی من: سرویس این دو را دارد و بدون آن‌ها هیچ نوبتی تکمیل یا «عدم مراجعه» نمی‌شد. */
     @PostMapping("/{id}/complete")
     @PreAuthorize(STAFF)
-    public String completeAppointment(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String completeAppointment(@PathVariable Long id, RedirectAttributes redirectAttributes,@AuthenticationPrincipal CustomUserDetails me) {
+        String forbidden = forbidIfNotOwnAppointment(id, me, redirectAttributes);
+        if (forbidden != null) {
+            return forbidden;
+        }
         return runAction(id, redirectAttributes, "ملاقات تکمیل شد.",
                 () -> appointmentService.completeAppointment(id));
     }
 
     @PostMapping("/{id}/no-show")
     @PreAuthorize(STAFF)
-    public String markAsNoShow(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String markAsNoShow(@PathVariable Long id, RedirectAttributes redirectAttributes,@AuthenticationPrincipal CustomUserDetails me) {
+        String forbidden = forbidIfNotOwnAppointment(id, me, redirectAttributes);
+        if (forbidden != null) {
+            return forbidden;
+        }
         return runAction(id, redirectAttributes, "عدم مراجعه‌ی بیمار ثبت شد.",
                 () -> appointmentService.markAsNoShow(id));
     }
 
     // ---------- کمکی ----------
+
+        /**
+     * برای نقش پزشک فقط نوبتِ خودش مجاز است؛ در غیر این صورت ریدایرکت به فهرست با پیام خطا.
+     * @return null اگر مجاز باشد، وگرنه مسیر ریدایرکت
+     */
+    private String forbidIfNotOwnAppointment(Long id, CustomUserDetails me, RedirectAttributes ra) {
+        if (me == null || me.getRole() != UserRole.DOCTOR) {
+            return null;
+        }
+        Long own = me.getDoctorId();
+        Long owner = appointmentService.getAppointmentById(id).getDoctor().getId();
+        if (own == null || !own.equals(owner)) {
+            ra.addFlashAttribute("errorMessage", "شما فقط به نوبت‌های خودتان دسترسی دارید.");
+            return "redirect:/appointments";
+        }
+        return null;
+    }
 
     /** الگوی مشترک: اجرای عملیات، پیام موفقیت یا خطا، و بازگشت به صفحه‌ی جزئیات (DRY). */
     private String runAction(Long id, RedirectAttributes redirectAttributes,
