@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Collection;
 
 public interface AdmissionRepository extends JpaRepository<Admission, Long> {
 
@@ -30,5 +31,11 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
 
     long countByStatus(AdmissionStatus status);
 
+    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
     Optional<Admission> findByBedIdAndStatus(Long bedId, AdmissionStatus status);
+
+    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
+    @Query("select a from Admission a where a.bed.id in :bedIds and a.status = :status")
+    List<Admission> findByBedIdInAndStatus(@Param("bedIds") Collection<Long> bedIds,
+                                           @Param("status") AdmissionStatus status);
 }

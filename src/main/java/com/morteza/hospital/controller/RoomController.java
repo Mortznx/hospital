@@ -1,14 +1,16 @@
 package com.morteza.hospital.controller;
 
-import com.morteza.hospital.dto.BedDTO;
 import com.morteza.hospital.dto.DepartmentDTO;
+import com.morteza.hospital.dto.RoomBedDTO;
 import com.morteza.hospital.dto.RoomDTO;
+import com.morteza.hospital.entity.Admission;
+import com.morteza.hospital.entity.Bed;
 import com.morteza.hospital.entity.Room;
 import com.morteza.hospital.enums.RoomType;
 import com.morteza.hospital.exception.DuplicateResourceException;
-import com.morteza.hospital.mapper.BedMapper;
 import com.morteza.hospital.mapper.DepartmentMapper;
 import com.morteza.hospital.mapper.RoomMapper;
+import com.morteza.hospital.service.AdmissionService;
 import com.morteza.hospital.service.BedService;
 import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.RoomService;
@@ -30,6 +32,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.function.Function;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/rooms")
@@ -42,20 +47,20 @@ public class RoomController {
     private final BedService bedService;
     private final DepartmentService departmentService;
     private final RoomMapper roomMapper;
-    private final BedMapper bedMapper;
     private final DepartmentMapper departmentMapper;
+    private final AdmissionService admissionService;
 
     public RoomController(RoomService roomService,
                           BedService bedService,
                           DepartmentService departmentService,
+                          AdmissionService admissionService,
                           RoomMapper roomMapper,
-                          BedMapper bedMapper,
                           DepartmentMapper departmentMapper) {
         this.roomService = roomService;
         this.bedService = bedService;
         this.departmentService = departmentService;
+        this.admissionService = admissionService;
         this.roomMapper = roomMapper;
-        this.bedMapper = bedMapper;
         this.departmentMapper = departmentMapper;
     }
 
@@ -141,19 +146,34 @@ public class RoomController {
     // ---------- کمکی ----------
 
     /** مدل صفحه‌ی جزئیات را می‌سازد و DTO اتاق را برای پر کردن فرم برمی‌گرداند. */
+        /** مدل صفحه‌ی جزئیات را می‌سازد و DTO اتاق را برای پر کردن فرم برمی‌گرداند. */
     private RoomDTO populateDetails(Model model, Long id) {
         RoomDTO room = roomMapper.toDto(roomService.getRoomById(id));
         model.addAttribute("room", room);
         model.addAttribute("roomId", id);
-        List<BedDTO> beds = bedService.getBedsByRoom(id).stream()
-                .map(bedMapper::toDto)
-                .sorted(Comparator.comparing(BedDTO::bedNumber))
+
+        List<Bed> roomBeds = bedService.getBedsByRoom(id);
+        Map<Long, Admission> occupancy = admissionService.getActiveAdmissionsByBedIds(
+                        roomBeds.stream().map(Bed::getId).toList()).stream()
+                .collect(Collectors.toMap(a -> a.getBed().getId(), Function.identity()));
+
+        List<RoomBedDTO> beds = roomBeds.stream()
+                .sorted(Comparator.comparing(Bed::getBedNumber))
+                .map(b -> {
+                    Admission a = occupancy.get(b.getId());
+                    return new RoomBedDTO(
+                            b.getId(), b.getBedNumber(), b.getStatus(),
+                            a != null ? a.getId() : null,
+                            a != null ? a.getPatient().getId() : null,
+                            a != null ? a.getPatient().getFullName() : null,
+                            a != null ? a.getPatient().getPatientCode() : null);
+                })          // ← این آکولاد لیبدا را می‌بندد
                 .toList();
         model.addAttribute("beds", beds);
         model.addAttribute("availableBedsCount", roomService.getAvailableBedsCount(id));
         populateFormOptions(model);
-        return room;
-    }
+        return room;        // ← حتماً باید باشد؛ این همان چیزی است که کامپایلر می‌خواهد
+    }                       // ← آکولاد پایانی خودِ متد
 
     private void populateFormOptions(Model model) {
         model.addAttribute("departments", allDepartments());   // قالب بخش غیرفعال را غیرقابل‌انتخاب می‌کند

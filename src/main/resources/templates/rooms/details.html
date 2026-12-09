@@ -29,15 +29,23 @@
             <span>تخت‌ها (<span th:text="${availableBedsCount}">0</span> آزاد)</span>
             <a th:if="${me.admin}" th:href="@{/beds/new(roomId=${roomId})}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>تخت جدید</a>
         </div>
+        <div class="table-responsive">
         <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>تخت</th><th>وضعیت</th><th>نام بیمار</th><th>کد بیمار</th></tr></thead>
             <tbody>
             <tr th:each="b : ${beds}">
                 <td><a th:href="@{/beds/{id}(id=${b.id})}" th:text="${'تخت ' + b.bedNumber}">تخت</a></td>
                 <td><span th:replace="~{fragments/ui :: status('bedStatus', ${b.status})}"></span></td>
+                <td>
+                    <a th:if="${b.patientId != null}" th:href="@{/patients/{id}(id=${b.patientId})}" th:text="${b.patientName}">بیمار</a>
+                    <span th:unless="${b.patientId != null}" class="text-muted">—</span>
+                </td>
+                <td th:text="${b.patientCode} ?: '—'">—</td>
             </tr>
-            <th:block th:if="${#lists.isEmpty(beds)}"><tr th:replace="~{fragments/ui :: empty(2, 'تختی ثبت نشده است.')}"></tr></th:block>
+            <th:block th:if="${#lists.isEmpty(beds)}"><tr th:replace="~{fragments/ui :: empty(4, 'تختی ثبت نشده است.')}"></tr></th:block>
             </tbody>
         </table>
+        </div>
     </div></div>
 </div>
 </main>

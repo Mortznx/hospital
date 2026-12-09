@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Collection;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -85,5 +87,19 @@ public class AdmissionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Bed", targetId));
         admission.changeBed(newBed); // اول تخت جدید اشغال، بعد تخت قبلی آزاد
         return admission;
+    }
+
+        /** بستریِ فعالِ یک تخت، در صورت وجود. */
+    public Optional<Admission> getActiveAdmissionByBedId(Long bedId) {
+        return admissionRepository.findByBedIdAndStatus(Ids.require(bedId, "bedId"),
+                                                         AdmissionStatus.ADMITTED);
+    }
+
+    /** همه‌ی بستری‌های فعال روی مجموعه‌ای از تخت‌ها (برای صفحه‌ی جزئیات اتاق). */
+    public List<Admission> getActiveAdmissionsByBedIds(Collection<Long> bedIds) {
+        if (bedIds == null || bedIds.isEmpty()) {
+            return List.of();
+        }
+        return admissionRepository.findByBedIdInAndStatus(bedIds, AdmissionStatus.ADMITTED);
     }
 }
