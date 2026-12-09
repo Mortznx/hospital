@@ -34,6 +34,25 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Transactional
+    public User createDoctorAccount(Doctor doctor) {
+        if (doctor == null || doctor.getId() == null) {
+            throw new IllegalArgumentException("doctor must be persisted before creating its account");
+        }
+        String username = doctor.getMedicalCode().trim();
+        if (userRepository.existsByUsername(username)) {
+            throw new DuplicateResourceException(
+                    "نام کاربری «" + username + "» (شماره نظام پزشکی این پزشک) قبلاً ثبت شده است.");
+        }
+        User user = new User(username, passwordEncoder.encode(doctor.getNationalId()), UserRole.DOCTOR);
+        user.linkDoctorProfile(doctor);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new DuplicateResourceException("این پزشک قبلاً حساب کاربری دارد.");
+        }
+    }
+
     // ---------- create ----------
 
     @Transactional

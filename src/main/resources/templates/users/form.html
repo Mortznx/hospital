@@ -12,29 +12,13 @@
             <div th:replace="~{fragments/form :: select('نقش', 'role', ${roles}, 'role')}"></div>
             <div th:replace="~{fragments/form :: input('رمز عبور (حداقل ۸ کاراکتر)', 'password', 'password', false)}"></div>
             <div th:replace="~{fragments/form :: input('تکرار رمز عبور', 'confirmPassword', 'password', false)}"></div>
-            <!-- only for the doctor role: the account must be linked to a doctor -->
-            <div class="col-md-6 d-none" id="doctorBox">
-                <label class="form-label" for="doctorId">پزشک مرتبط</label>
-                <select class="form-select" th:field="*{doctorId}">
-                    <option value="">— انتخاب —</option>
-                    <option th:each="d : ${doctors}" th:value="${d.id}"
-                        th:text="${d.firstName + ' ' + d.lastName + ' — ' + d.specialization}"></option>
-                </select>
-                <div class="form-text text-danger" th:if="${#lists.isEmpty(doctors)}">
-                    پزشک فعالِ بدون حساب وجود ندارد. <a th:href="@{/doctors/new}">ثبت پزشک جدید</a>
-                </div>
-            </div>
+            <!-- نقش پزشک از این فرم حذف شده است؛ حساب پزشک به‌صورت خودکار هنگام ثبت پزشک ساخته می‌شود -->
+            <div class="col-md-12 form-text">حساب پزشک از این فرم ساخته نمی‌شود؛ هنگام ثبت پزشک، حساب کاربری
+                با یوزرنیم «شماره نظام پزشکی» و رمز «کد ملی» خودکار ایجاد می‌شود.</div>
         </div>
     </div>
     <div th:replace="~{fragments/form :: actions(@{/users})}"></div>
 </form>
-<script>
-(function () {
-    var role = document.getElementById('role'), box = document.getElementById('doctorBox');
-    function toggle() { box.classList.toggle('d-none', role.value !== 'DOCTOR'); }
-    role.addEventListener('change', toggle); toggle();
-})();
-</script>
 </main>
 </body>
 </html>

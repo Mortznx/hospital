@@ -22,11 +22,14 @@ public class DoctorService {
 
     private final DoctorRepository doctorRepository;
     private final DepartmentRepository departmentRepository;
+    private final UserService userService;
 
     public DoctorService(DoctorRepository doctorRepository,
-                         DepartmentRepository departmentRepository) {
+                         DepartmentRepository departmentRepository,
+                         UserService userService) {
         this.doctorRepository = doctorRepository;
         this.departmentRepository = departmentRepository;
+        this.userService = userService;
     }
 
     // ---------- ثبت و ویرایش ----------
@@ -50,11 +53,23 @@ public class DoctorService {
         if (doctorRepository.existsByNationalId(doctor.getNationalId())) {
             throw new DuplicateResourceException("a doctor with this national id already exists");
         }
+        // --- این بلوکِ قدیمی را حذف کنید: ---
+        // try {
+        //     return doctorRepository.save(doctor);
+        // } catch (DataIntegrityViolationException e) {
+        //     throw new DuplicateResourceException("national id or medical code already exists");
+        // }
+        // --- و با این جایگزین کنید: ---
+        Doctor saved;
         try {
-            return doctorRepository.save(doctor);
+            saved = doctorRepository.save(doctor);
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateResourceException("national id or medical code already exists");
         }
+        // حساب پزشک در پس‌زمینه و در همین ترنزاکشن ساخته می‌شود:
+        // یوزرنیم = شماره نظام پزشکی، رمز = کد ملی؛ اگر شکست بخورد کل ثبت پزشک rollback می‌شود.
+        userService.createDoctorAccount(saved);
+        return saved;
     }
 
     /** شماره نظام پزشکی و کد ملی تغییر نمی‌کنند. */

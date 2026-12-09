@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -38,6 +39,8 @@ public class UserController {
     private final UserService userService;
     private final UserMapper userMapper;
     private final DoctorMapper doctorMapper;
+    private static final List<UserRole> NON_DOCTOR_ROLES =
+            Arrays.stream(UserRole.values()).filter(r -> r != UserRole.DOCTOR).toList();
 
     public UserController(UserService userService, UserMapper userMapper, DoctorMapper doctorMapper) {
         this.userService = userService;
@@ -63,13 +66,16 @@ public class UserController {
     @GetMapping("/new")
     public String showCreateForm(Model model) {
         model.addAttribute("userForm", CreateUserDTO.empty());
-        populateOptions(model);
+        model.addAttribute("roles", NON_DOCTOR_ROLES);
         return "users/form";
     }
 
     @PostMapping
     public String create(@Valid @ModelAttribute("userForm") CreateUserDTO dto, BindingResult result,
                          Model model, RedirectAttributes ra) {
+        if (dto.role() == UserRole.DOCTOR) {
+            result.reject("user.role", "حساب پزشک از این فرم ساخته نمی‌شود؛ هنگام ثبت پزشک خودکار ایجاد می‌شود.");
+        }
         if (dto.password() != null && !dto.password().equals(dto.confirmPassword())) {
             result.rejectValue("confirmPassword", "mismatch", "تکرار رمز عبور با رمز عبور یکسان نیست.");
         }
@@ -82,7 +88,7 @@ public class UserController {
                 result.reject("user.invalid", e.getMessage());
             }
         }
-        populateOptions(model);
+        model.addAttribute("roles", NON_DOCTOR_ROLES);
         return "users/form";
     }
 
