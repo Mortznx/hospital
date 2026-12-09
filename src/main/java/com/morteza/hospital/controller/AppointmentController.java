@@ -12,6 +12,10 @@ import com.morteza.hospital.service.AppointmentService;
 import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.enums.UserRole;
+import com.morteza.hospital.security.CustomUserDetails;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.data.domain.Page;
@@ -106,8 +110,7 @@ public class AppointmentController {
             PageRequest pageable = PageRequest.of(
                     Math.max(page, 0),
                     Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                    Sort.by(Sort.Direction.DESC, "appointmentDateTime"));
-            appointments = appointmentService.getAllAppointments(pageable).map(appointmentMapper::toDto);
+                    Sort.by(Sort.Direction.ASC, "appointmentDateTime"));            appointments = appointmentService.getAllAppointments(pageable).map(appointmentMapper::toDto);
         }
         model.addAttribute("appointmentsPage", appointments);
         model.addAttribute("doctorId", doctorId);
