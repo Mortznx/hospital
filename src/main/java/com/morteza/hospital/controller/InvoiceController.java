@@ -38,7 +38,7 @@ import java.util.List;
 public class InvoiceController {
 
     /** مشاهده، ساخت، ویرایش اقلام و صدور صورت‌حساب. */
-    private static final String BILLING = "hasAnyRole('ADMIN','ACCOUNTANT','SECRETARY')";
+    private static final String BILLING = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST')";
     /** لغو صورت‌حساب. */
     private static final String CAN_CANCEL = "hasAnyRole('ADMIN','ACCOUNTANT')";
 

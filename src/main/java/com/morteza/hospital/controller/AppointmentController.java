@@ -39,9 +39,9 @@ import java.util.List;
 public class AppointmentController {
 
     /** مشاهده و ثبت وضعیت ملاقات */
-    private static final String STAFF = "hasAnyRole('ADMIN','SECRETARY','DOCTOR')";
+    private static final String STAFF = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
     /** ثبت، تأیید، لغو و جابه‌جایی نوبت */
-    private static final String FRONT_DESK = "hasAnyRole('ADMIN','SECRETARY')";
+    private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private static final int MAX_PAGE_SIZE = 100;
 

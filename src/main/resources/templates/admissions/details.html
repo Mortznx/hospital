@@ -14,9 +14,9 @@
         <dd class="col-sm-8"><a th:href="@{/patients/{id}(id=${admission.patientId})}" th:text="${admission.patientName}"></a></dd>
         <dt class="col-sm-4">اتاق / تخت</dt><dd class="col-sm-8" th:text="${admission.roomNumber + ' / ' + admission.bedNumber}"></dd>
         <dt class="col-sm-4">تاریخ بستری</dt>
-        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${admission.admissionDate})}"></span></dd>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: datetime(${admission.admissionDate})}"></span></dd>
         <dt class="col-sm-4">تاریخ ترخیص</dt>
-        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: dt(${admission.dischargeDate})}"></span></dd>
+        <dd class="col-sm-8"><span th:replace="~{fragments/ui :: datetime(${admission.dischargeDate})}"></span></dd>
         <dt class="col-sm-4">مدت بستری</dt>
         <dd class="col-sm-8" th:text="${admission.stayDuration.toDays() + ' روز و ' + admission.stayDuration.toHoursPart() + ' ساعت'}"></dd>
         <th:block th:replace="~{fragments/ui :: dl('علت بستری', ${admission.admissionReason})}"></th:block>
@@ -38,5 +38,5 @@
     </div>
 </div>
 </main>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674cef21ba06f72',t:'MTc5NjgyNzY4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674cef21ba06f72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

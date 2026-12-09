@@ -36,9 +36,9 @@ import java.util.List;
 public class AdmissionController {
 
     /** مشاهده، ترخیص و انتقال */
-    private static final String STAFF = "hasAnyRole('ADMIN','SECRETARY','DOCTOR')";
+    private static final String STAFF = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
     /** ثبت بستری */
-    private static final String FRONT_DESK = "hasAnyRole('ADMIN','SECRETARY')";
+    private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private final AdmissionService admissionService;
     private final PatientService patientService;

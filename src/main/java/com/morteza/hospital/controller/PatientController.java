@@ -34,7 +34,7 @@ import java.util.List;
 public class PatientController {
 
     /** مشاهده برای همه‌ی کاربران واردشده؛ تغییر فقط برای مدیر و منشی. */
-    private static final String CAN_MODIFY = "hasAnyRole('ADMIN','SECRETARY')";
+    private static final String CAN_MODIFY = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private static final int MAX_PAGE_SIZE = 100;
     private static final List<String> BLOOD_TYPES =
@@ -91,7 +91,7 @@ public class PatientController {
     @GetMapping("/new")
     @PreAuthorize(CAN_MODIFY)
     public String showCreatePatientForm(Model model) {
-        model.addAttribute("patient", model.addAttribute("patient", PatientDTO.empty()));
+        model.addAttribute("patient", PatientDTO.empty());
         populateFormModel(model, false, null);
         return "patients/form";
     }

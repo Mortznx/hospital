@@ -14,7 +14,7 @@
     <thead class="table-light"><tr><th>زمان</th><th>بیمار</th><th>پزشک</th><th>علت مراجعه</th><th>وضعیت</th><th></th></tr></thead>
     <tbody>
     <tr th:each="a : ${appointmentsPage.content}">
-        <td><span th:replace="~{fragments/ui :: dt(${a.appointmentDateTime})}"></span></td>
+        <td><span th:replace="~{fragments/ui :: datetime(${a.appointmentDateTime})}"></span></td>
         <td><a th:href="@{/patients/{id}(id=${a.patientId})}" th:text="${a.patientName}">بیمار</a></td>
         <td><a th:href="@{/appointments(doctorId=${a.doctorId})}" th:text="${a.doctorName}">پزشک</a></td>
         <td th:text="${a.reason}">علت</td>
@@ -26,5 +26,5 @@
 </table></div></div>
 <div class="mt-3"><nav th:replace="~{fragments/ui :: pager(${appointmentsPage}, '/appointments')}"></nav></div>
 </main>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d38159126f72',t:'MTc5NjgyNzg2OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d38159126f72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

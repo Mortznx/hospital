@@ -14,7 +14,7 @@
     <dd class="col-sm-8" th:text="${v} ?: '—'"></dd>
 </th:block>
 
-<span th:fragment="dt(v)" th:text="${v != null} ? ${#temporals.format(v, 'yyyy/MM/dd HH:mm')} : '—'"></span>
+<span th:fragment="datetime(v)" th:text="${v != null} ? ${#temporals.format(v, 'yyyy/MM/dd HH:mm')} : '—'"></span>
 <span th:fragment="day(v)" th:text="${v != null} ? ${#temporals.format(v, 'yyyy/MM/dd')} : '—'"></span>
 <!-- amounts are shown without decimals (assumes a currency without fractions) -->
 <span th:fragment="money(v)" th:text="${#numbers.formatDecimal(v, 0, 'COMMA', 0, 'POINT')}"></span>
@@ -53,5 +53,5 @@
     </div>
 </form>
 
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d425ea726f72',t:'MTc5NjgyNzg5NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d425ea726f72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
