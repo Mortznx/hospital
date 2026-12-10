@@ -1,6 +1,7 @@
 package com.morteza.hospital.service;
 
 import com.morteza.hospital.dto.MedicalRecordDTO;
+import com.morteza.hospital.dto.MedicineSelection;
 import com.morteza.hospital.entity.Appointment;
 import com.morteza.hospital.enums.AppointmentStatus;
 import com.morteza.hospital.entity.Doctor;
@@ -34,21 +35,28 @@ public class MedicalRecordService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final AppointmentRepository appointmentRepository;
+    private final PrescriptionService prescriptionService;
 
     LocalDateTime visitDate = LocalDateTime.now();
 
     public MedicalRecordService(MedicalRecordRepository medicalRecordRepository,
                                 PatientRepository patientRepository,
                                 DoctorRepository doctorRepository,
-                                AppointmentRepository appointmentRepository) {
+                                AppointmentRepository appointmentRepository,
+                                PrescriptionService prescriptionService) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.appointmentRepository = appointmentRepository;
+        this.prescriptionService = prescriptionService;
     }
 
+    /**
+     * ثبت پرونده + (در صورت انتخاب دارو) ساخت نسخه‌ی نهایی‌شده در همان تراکنش.
+     * اگر اعتبارسنجی دارویی خطا بدهد، پرونده هم برمی‌گردد.
+     */
     @Transactional
-public MedicalRecord createMedicalRecord(MedicalRecordDTO dto) {
+    public MedicalRecord createMedicalRecord(MedicalRecordDTO dto, List<MedicineSelection> medicines) {
     if (dto == null) {
         throw new IllegalArgumentException("dto must not be null");
     }
@@ -83,11 +91,14 @@ public MedicalRecord createMedicalRecord(MedicalRecordDTO dto) {
     if (dto.doctorNotes() != null) {
         medicalRecord.updateNotes(dto.doctorNotes());
     }
+    final MedicalRecord saved;
     try {
-        return medicalRecordRepository.save(medicalRecord);
+        saved = medicalRecordRepository.save(medicalRecord);
     } catch (DataIntegrityViolationException e) {
         throw new DuplicateResourceException("a medical record already exists for this appointment");
     }
+    prescriptionService.createFinalizedWithItems(saved, medicines);
+    return saved;
 }
     public MedicalRecord getMedicalRecordById(Long id) {
         return medicalRecordRepository.findById(Ids.require(id, "id"))

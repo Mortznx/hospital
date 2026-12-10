@@ -4,10 +4,8 @@ public record PrescriptionItemResponseDTO(
         Long id,
         Long medicineId,
         String medicineName,
+        String medicineType,
         String medicineUnit,
-        String dosage,
-        String frequency,
-        String duration,
         Integer quantity,
         String instructions) {
 }

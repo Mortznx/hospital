@@ -36,10 +36,157 @@
             <div th:replace="~{fragments/form :: textarea('تشخیص', 'diagnosis', 3)}"></div>
             <div th:replace="~{fragments/form :: textarea('توضیحات پزشک', 'doctorNotes', 3)}"></div>
         </div>
+
+        <!-- تجویز دارو (اختیاری): هر ردیف = یک دارو همراه با تعداد و توضیحات -->
+        <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0"><i class="bi bi-capsule me-1"></i>داروهای تجویزشده <span class="text-muted small">(اختیاری)</span></h6>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="addMedRow"><i class="bi bi-plus-lg me-1"></i>افزودن دارو</button>
+            </div>
+            <div class="text-muted small mb-2">با «جستجو» دارو را از فهرست داروها پیدا کنید؛ تعداد پیش‌فرض هر قلم ۱۰ است. توضیحات هر دارو اجباری است.</div>
+            <div id="medRows">
+                <th:block th:each="row : ${medRows}">
+                    <div class="med-row border rounded-3 p-2 mb-2 bg-light-subtle">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label small mb-1">دارو</label>
+                                <div class="input-group" th:classappend="${row.medicineId != null} ? 'd-none med-q-wrap'">
+                                    <input type="text" class="form-control med-q" placeholder="جستجوی دارو..." autocomplete="off">
+                                    <button type="button" class="btn btn-outline-primary med-find"><i class="bi bi-search"></i> جستجو</button>
+                                </div>
+                                <div class="med-results list-group mt-1"></div>
+                                <div class="med-chosen" th:classappend="${row.medicineId == null} ? 'd-none'">
+                                    <span class="badge text-bg-light border fs-6 fw-normal"><i class="bi bi-capsule me-1"></i><span class="med-name" th:text="${row.medicineName}"></span></span>
+                                    <button type="button" class="btn btn-sm btn-link med-clear">تغییر</button>
+                                </div>
+                                <input type="hidden" name="medicineIds" class="med-id" th:value="${row.medicineId}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small mb-1">تعداد</label>
+                                <input type="number" name="quantities" class="form-control" min="1" th:value="${row.quantity}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small mb-1">توضیحات</label>
+                                <input type="text" name="notes" class="form-control" placeholder="مثلاً: روزی ۳ بار بعد از غذا" th:value="${row.notes}" maxlength="500">
+                            </div>
+                            <div class="col-md-1 text-end">
+                                <button type="button" class="btn btn-outline-danger med-remove"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </th:block>
+            </div>
+        </div>
         <p class="text-muted small mt-3 mb-0">تاریخ مراجعه همین لحظه ثبت می‌شود.</p>
     </div>
     <div th:replace="~{fragments/form :: actions(${backUrl})}"></div>
 </form>
+<script>
+(function () {
+    const container = document.getElementById('medRows');
+    const addBtn = document.getElementById('addMedRow');
+
+    const rowHtml = `
+        <div class="med-row border rounded-3 p-2 mb-2 bg-light-subtle">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small mb-1">دارو</label>
+                    <div class="input-group med-q-wrap">
+                        <input type="text" class="form-control med-q" placeholder="جستجوی دارو..." autocomplete="off">
+                        <button type="button" class="btn btn-outline-primary med-find"><i class="bi bi-search"></i> جستجو</button>
+                    </div>
+                    <div class="med-results list-group mt-1"></div>
+                    <div class="med-chosen d-none">
+                        <span class="badge text-bg-light border fs-6 fw-normal"><i class="bi bi-capsule me-1"></i><span class="med-name"></span></span>
+                        <button type="button" class="btn btn-sm btn-link med-clear">تغییر</button>
+                    </div>
+                    <input type="hidden" name="medicineIds" class="med-id" value="">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1">تعداد</label>
+                    <input type="number" name="quantities" class="form-control" min="1" value="10">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1">توضیحات</label>
+                    <input type="text" name="notes" class="form-control" placeholder="مثلاً: روزی ۳ بار بعد از غذا" maxlength="500">
+                </div>
+                <div class="col-md-1 text-end">
+                    <button type="button" class="btn btn-outline-danger med-remove"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+        </div>`;
+
+    function addRow() {
+        const div = document.createElement('div');
+        div.innerHTML = rowHtml.trim();
+        container.appendChild(div.firstElementChild);
+    }
+
+    addBtn.addEventListener('click', addRow);
+
+    container.addEventListener('click', function (e) {
+        const remove = e.target.closest('.med-remove');
+        if (remove) { remove.closest('.med-row').remove(); return; }
+
+        const clear = e.target.closest('.med-clear');
+        if (clear) {
+            const row = clear.closest('.med-row');
+            row.querySelector('.med-id').value = '';
+            row.querySelector('.med-chosen').classList.add('d-none');
+            const wrap = row.querySelector('.med-q-wrap');
+            wrap.classList.remove('d-none');
+            const q = row.querySelector('.med-q');
+            q.value = ''; q.focus();
+            return;
+        }
+
+        const pick = e.target.closest('.med-pick');
+        if (pick) {
+            const row = pick.closest('.med-row');
+            row.querySelector('.med-id').value = pick.dataset.id;
+            row.querySelector('.med-name').textContent = pick.dataset.name;
+            row.querySelector('.med-results').innerHTML = '';
+            row.querySelector('.med-q-wrap').classList.add('d-none');
+            row.querySelector('.med-chosen').classList.remove('d-none');
+            return;
+        }
+
+        const find = e.target.closest('.med-find');
+        if (find) { runSearch(find.closest('.med-row')); return; }
+    });
+
+    container.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.classList.contains('med-q')) {
+            e.preventDefault();
+            runSearch(e.target.closest('.med-row'));
+        }
+    });
+
+    async function runSearch(row) {
+        const q = row.querySelector('.med-q').value.trim();
+        const box = row.querySelector('.med-results');
+        if (q.length < 2) { box.innerHTML = '<div class="list-group-item small text-muted">حداقل ۲ حرف بنویسید</div>'; return; }
+        box.innerHTML = '<div class="list-group-item small text-muted">در حال جستجو...</div>';
+        try {
+            const res = await fetch('/medicines/search?q=' + encodeURIComponent(q));
+            const items = await res.json();
+            if (!items.length) { box.innerHTML = '<div class="list-group-item small text-muted">دارویی یافت نشد</div>'; return; }
+            box.innerHTML = items.map(m =>
+                `<button type="button" class="list-group-item list-group-item-action med-pick small"
+                         data-id="${m.id}" data-name="${escapeHtml(m.name)}">
+                    ${escapeHtml(m.name)}
+                    <span class="text-muted">(مانده: ${m.stockQuantity} ${escapeHtml(m.unit || '')})</span>
+                 </button>`).join('');
+        } catch (err) {
+            box.innerHTML = '<div class="list-group-item small text-danger">خطا در جستجو</div>';
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+})();
+</script>
 </main>
 </body>
 </html>

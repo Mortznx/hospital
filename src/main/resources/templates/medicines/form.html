@@ -10,6 +10,16 @@
         <div class="row g-3">
             <div th:replace="~{fragments/form :: input('نام دارو (یکتا)', 'name', 'text', false)}"></div>
             <div th:replace="~{fragments/form :: input('واحد (قرص، کپسول، آمپول...)', 'unit', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('سال ساخت (میلادی)', 'manufactureYear', 'number', false)}"></div>
+            <div th:replace="~{fragments/form :: input('موجودی (تعداد)', 'stockQuantity', 'number', false)}"></div>
+            <div class="col-md-6">
+                <label class="form-label" for="medicineType">نوع دارو</label>
+                <select class="form-select" th:field="*{medicineType}" id="medicineType"
+                        th:classappend="${#fields.hasErrors('medicineType')} ? 'is-invalid'">
+                    <option th:each="t : ${medicineTypes}" th:value="${t}" th:text="#{|medicineType.${t}|}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{medicineType}"></div>
+            </div>
             <div th:replace="~{fragments/form :: textarea('توضیحات', 'description', 2)}"></div>
         </div>
     </div>

@@ -5,11 +5,9 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+/** یک قلم داروی تجویزشده در فرم ثبت پرونده. */
 public record PrescriptionItemDTO(
         @NotNull Long medicineId,
-        @NotBlank @Size(max = 100) String dosage,
-        @NotBlank @Size(max = 100) String frequency,
-        @Size(max = 100) String duration,
         @NotNull @Positive Integer quantity,
-        @Size(max = 500) String instructions) {
+        @NotBlank @Size(max = 500) String instructions) {
 }

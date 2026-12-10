@@ -1,7 +1,9 @@
 package com.morteza.hospital.controller;
 
 import com.morteza.hospital.dto.MedicineDTO;
+import com.morteza.hospital.dto.MedicineSearchResult;
 import com.morteza.hospital.entity.Medicine;
+import com.morteza.hospital.enums.MedicineType;
 import com.morteza.hospital.exception.BusinessRuleException;
 import com.morteza.hospital.mapper.MedicineMapper;
 import com.morteza.hospital.service.MedicineService;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
@@ -29,7 +32,7 @@ import java.util.List;
 public class MedicineController {
 
     /** Everyone logged in can view; only the admin changes the medicine list. */
-    private static final String CAN_MODIFY = "hasRole('ADMIN')";
+    private static final String CAN_MODIFY = "hasAnyRole('ADMIN','PHARMACY')";
 
     private final MedicineService medicineService;
     private final MedicineMapper medicineMapper;
@@ -57,11 +60,31 @@ public class MedicineController {
         return "medicines/list";
     }
 
+    /** نتایج جست‌وجوی داروی فعال برای فرم ثبت پرونده (JSON). */
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('ADMIN','DOCTOR','PHARMACY')")
+    @org.springframework.web.bind.annotation.ResponseBody
+    public List<MedicineSearchResult> searchForForm(@RequestParam(required = false) String q) {
+        if (q == null || q.trim().length() < 2) {
+            return List.of();
+        }
+        return medicineService.getActiveMedicines().stream()
+                .filter(m -> m.getName().toLowerCase().contains(q.trim().toLowerCase()))
+                .sorted(Comparator.comparing(Medicine::getName))
+                .limit(8)
+                .map(m -> new MedicineSearchResult(m.getId(), m.getName(),
+                        m.getMedicineType().name(), m.getUnit(), m.getStockQuantity()))
+                .toList();
+    }
+
     @GetMapping("/new")
     @PreAuthorize(CAN_MODIFY)
     public String showCreateForm(Model model) {
-        model.addAttribute("medicine", new MedicineDTO(null, null, null, null, null));
+        model.addAttribute("medicine",
+                new MedicineDTO(null, null, null, null, LocalDate.now().getYear(), 0, MedicineType.OTHER, null));
+        model.addAttribute("medicineTypes", MedicineType.values());
         model.addAttribute("editMode", false);
+        model.addAttribute("medicineTypes", MedicineType.values());
         return "medicines/form";
     }
 
@@ -79,6 +102,7 @@ public class MedicineController {
             }
         }
         model.addAttribute("editMode", false);
+        model.addAttribute("medicineTypes", MedicineType.values());
         return "medicines/form";
     }
 
@@ -88,6 +112,7 @@ public class MedicineController {
         model.addAttribute("medicine", medicineMapper.toDto(medicineService.getMedicineById(id)));
         model.addAttribute("editMode", true);
         model.addAttribute("medicineId", id);
+        model.addAttribute("medicineTypes", MedicineType.values());
         return "medicines/form";
     }
 
@@ -106,6 +131,7 @@ public class MedicineController {
         }
         model.addAttribute("editMode", true);
         model.addAttribute("medicineId", id);
+        model.addAttribute("medicineTypes", MedicineType.values());
         return "medicines/form";
     }
 

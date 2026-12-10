@@ -2,6 +2,7 @@ package com.morteza.hospital.config;
 
 import com.morteza.hospital.entity.Department;
 import com.morteza.hospital.entity.Medicine;
+import com.morteza.hospital.enums.MedicineType;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.service.DepartmentService;
@@ -15,6 +16,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -38,7 +40,8 @@ public class DataInitializer implements ApplicationRunner {
     private record SampleDepartment(String name, String description) {
     }
 
-    private record SampleMedicine(String name, String description, String unit) {
+    private record SampleMedicine(String name, String description, String unit,
+                                 MedicineType type, int stock) {
     }
 
     private static final List<SampleDepartment> SAMPLE_DEPARTMENTS = List.of(
@@ -49,13 +52,15 @@ public class DataInitializer implements ApplicationRunner {
             new SampleDepartment("ارتوپدی", "تشخیص و درمان بیماری‌های استخوان و مفاصل"));
 
     private static final List<SampleMedicine> SAMPLE_MEDICINES = List.of(
-            new SampleMedicine("استامینوفن ۵۰۰ میلی‌گرم", "مسکن و تب‌بر", "قرص"),
-            new SampleMedicine("ایبوپروفن ۴۰۰ میلی‌گرم", "ضدالتهاب غیراستروئیدی", "قرص"),
-            new SampleMedicine("آموکسی‌سیلین ۵۰۰ میلی‌گرم", "آنتی‌بیوتیک", "کپسول"),
-            new SampleMedicine("امپرازول ۲۰ میلی‌گرم", "کاهنده‌ی ترشح اسید معده", "کپسول"),
-            new SampleMedicine("متفورمین ۵۰۰ میلی‌گرم", "کاهنده‌ی قند خون", "قرص"),
-            new SampleMedicine("دیکلوفناک ۷۵ میلی‌گرم", "ضدالتهاب و مسکن", "آمپول"),
-            new SampleMedicine("سرم نمکی ۰٫۹٪", "محلول وریدی", "کیسه"));
+            new SampleMedicine("استامینوفن ۵۰۰ میلی‌گرم", "مسکن و تب‌بر", "قرص", MedicineType.TABLET, 500),
+            new SampleMedicine("ایبوپروفن ۴۰۰ میلی‌گرم", "ضدالتهاب غیراستروئیدی", "قرص", MedicineType.TABLET, 400),
+            new SampleMedicine("آموکسی‌سیلین ۵۰۰ میلی‌گرم", "آنتی‌بیوتیک", "کپسول", MedicineType.CAPSULE, 300),
+            new SampleMedicine("امپرازول ۲۰ میلی‌گرم", "کاهنده‌ی ترشح اسید معده", "کپسول", MedicineType.CAPSULE, 300),
+            new SampleMedicine("متفورمین ۵۰۰ میلی‌گرم", "کاهنده‌ی قند خون", "قرص", MedicineType.TABLET, 300),
+            new SampleMedicine("دیکلوفناک ۷۵ میلی‌گرم", "ضدالتهاب و مسکن", "آمپول", MedicineType.INJECTION, 100),
+            new SampleMedicine("سرم نمکی ۰٫۹٪", "محلول وریدی", "کیسه", MedicineType.OTHER, 80),
+            new SampleMedicine("شربت سرماخوردگی بزرگسالان", "ضدسرفه و خلط‌آور", "شیشه", MedicineType.SYRUP, 60),
+            new SampleMedicine("پماد سیدالامل", "ضدعفونی و ترمیم زخم", "تیوب", MedicineType.OINTMENT, 70));
 
     private final UserService userService;
     private final DepartmentService departmentService;
@@ -88,7 +93,8 @@ public class DataInitializer implements ApplicationRunner {
                             new Department(d.name(), d.description(), null))));
             SAMPLE_MEDICINES.forEach(m -> createIfAbsent("medicine " + m.name(),
                     () -> medicineService.createMedicine(
-                            new Medicine(m.name(), m.description(), m.unit()))));
+                            new Medicine(m.name(), m.description(), m.unit(),
+                                    LocalDate.now().getYear(), m.stock(), m.type()))));
         }
     }
 

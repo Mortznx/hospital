@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات نسخه', ~{::main}, 'pharmacy')}">
+<body>
+<main>
+<style>
+@media print {
+    .sidebar, .topbar, footer, .no-print { display: none !important; }
+    .flex-grow-1 { min-height: auto !important; }
+    .container-fluid { padding: 0 !important; }
+    .card { border: none !important; box-shadow: none !important; }
+}
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-file-earmark-medical me-2"></i>نسخه‌ی تجویزی #<span th:text="${prescription.id}"></span></h4>
+    <a th:href="@{/pharmacy/prescriptions}" class="btn btn-outline-secondary no-print"><i class="bi bi-arrow-right me-1"></i>بازگشت به فهرست</a>
+</div>
+
+<div class="card mb-3"><div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">بیمار</dt>
+    <dd class="col-sm-9">
+        <span class="fw-semibold" th:text="${prescription.patientName}"></span>
+        <span class="text-muted ms-2" th:text="${'کد: ' + prescription.patientCode}"></span>
+    </dd>
+    <dt class="col-sm-3">پزشک معالج</dt><dd class="col-sm-9" th:text="${prescription.doctorName}"></dd>
+    <dt class="col-sm-3">تاریخ نسخه</dt>
+    <dd class="col-sm-9"><span th:replace="~{fragments/ui :: datetime(${prescription.prescriptionDate})}"></span></dd>
+    <dt class="col-sm-3">وضعیت</dt>
+    <dd class="col-sm-9">
+        <span th:if="${prescription.printed}" class="badge text-bg-success">چاپ‌شده</span>
+        <span th:unless="${prescription.printed}" class="badge text-bg-warning">در انتظار تحویل</span>
+        <span th:if="${prescription.printed}" class="text-muted small ms-2"
+              th:text="${'در ' + #temporals.format(prescription.printedAt, 'yyyy/MM/dd HH:mm') + ' توسط ' + prescription.printedBy}"></span>
+    </dd>
+</dl></div></div>
+
+<div class="card mb-3">
+    <div class="card-header"><i class="bi bi-capsule me-1"></i>اقلام دارویی</div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light"><tr>
+                <th>#</th><th>دارو</th><th>نوع</th><th>واحد</th><th class="text-center">تعداد</th><th>توضیحات</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="item, st : ${prescription.items}">
+                <td th:text="${st.count}">1</td>
+                <td class="fw-semibold" th:text="${item.medicineName}"></td>
+                <td th:text="#{|medicineType.${item.medicineType}|}"></td>
+                <td th:text="${item.medicineUnit}"></td>
+                <td class="text-center" th:text="${item.quantity}"></td>
+                <td th:text="${item.instructions}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="no-print">
+    <!-- چاپ اول: نسخه علامت‌خورده و موجودی کسر می‌شود؛ چاپ‌های بعدی فقط نمایش -->
+    <form th:unless="${prescription.printed}" th:action="@{/pharmacy/prescriptions/{id}/print(id=${prescription.id})}"
+          method="post" data-confirm="با چاپ نسخه، موجودی انبار کسر می‌شود. ادامه می‌دهید؟">
+        <button type="submit" class="btn btn-lg btn-primary"><i class="bi bi-printer me-2"></i>پرینت (تحویل دارو)</button>
+    </form>
+    <button th:if="${prescription.printed}" type="button" class="btn btn-lg btn-outline-secondary" onclick="window.print()">
+        <i class="bi bi-printer me-2"></i>پرینت دوباره (بدون کسر موجودی)
+    </button>
+</div>
+</main>
+</body>
+</html>

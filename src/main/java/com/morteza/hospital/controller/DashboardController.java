@@ -28,6 +28,9 @@ public class DashboardController {
 
     @GetMapping("/dashboard")
     public String showDashboard(@AuthenticationPrincipal CustomUserDetails me, Model model) {
+        if (me.getRole() == UserRole.PHARMACY) {
+            return "redirect:/pharmacy/prescriptions";   // داروخانه فقط بخش خودش را می‌بیند
+        }
         Long scopeDepartmentId = scopeDepartmentId(me);
         if (scopeDepartmentId != null) {
             model.addAttribute("stats", dashboardService.getDepartmentStatistics(scopeDepartmentId));

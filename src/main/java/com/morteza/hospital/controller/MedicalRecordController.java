@@ -14,6 +14,9 @@ import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.service.PrescriptionService;
 import com.morteza.hospital.service.WardReportService;
 import com.morteza.hospital.dto.RecordListItem;
+import com.morteza.hospital.dto.MedicineSelection;
+import com.morteza.hospital.dto.MedRowDTO;
+import com.morteza.hospital.service.MedicineService;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.security.CustomUserDetails;
 import jakarta.validation.Valid;
@@ -49,6 +52,7 @@ public class MedicalRecordController {
     private final MedicalRecordService medicalRecordService;
     private final PrescriptionService prescriptionService;
     private final WardReportService wardReportService;
+    private final MedicineService medicineService;
     private final PatientService patientService;
     private final DoctorService doctorService;
     private final MedicalRecordMapper medicalRecordMapper;
@@ -59,6 +63,7 @@ public class MedicalRecordController {
     public MedicalRecordController(MedicalRecordService medicalRecordService,
                                    PrescriptionService prescriptionService,
                                    WardReportService wardReportService,
+                                   MedicineService medicineService,
                                    PatientService patientService,
                                    DoctorService doctorService,
                                    MedicalRecordMapper medicalRecordMapper,
@@ -68,6 +73,7 @@ public class MedicalRecordController {
         this.medicalRecordService = medicalRecordService;
         this.prescriptionService = prescriptionService;
         this.wardReportService = wardReportService;
+        this.medicineService = medicineService;
         this.patientService = patientService;
         this.doctorService = doctorService;
         this.medicalRecordMapper = medicalRecordMapper;
@@ -135,6 +141,7 @@ public class MedicalRecordController {
         model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
         addVisitContext(model, appointmentId);
         populateCreateForm(model, patientId);
+        model.addAttribute("medRows", java.util.List.of());
         return "medical-records/form";
     }
 
@@ -144,7 +151,11 @@ public class MedicalRecordController {
                                BindingResult result,
                                Model model,
                                RedirectAttributes redirectAttributes,
-                               @AuthenticationPrincipal CustomUserDetails me) {
+                               @AuthenticationPrincipal CustomUserDetails me,
+                               @RequestParam(required = false) List<Long> medicineIds,
+                               @RequestParam(required = false) List<String> quantities,
+                               @RequestParam(required = false) List<String> notes) {
+        List<MedicineSelection> selection = buildMedicines(medicineIds, quantities, notes, result);
         // برای پزشک، پزشکِ پرونده همیشه همان حساب وارد‌شده است (نادیده گرفتن مقدار فرم)
         Long effectiveDoctorId = resolveDoctorId(me, dto.doctorId());
         if (!result.hasErrors() && effectiveDoctorId == null) {
@@ -159,7 +170,7 @@ public class MedicalRecordController {
         boolean fromAppointment = effective.appointmentId() != null;
         if (!result.hasErrors()) {
             try {
-                MedicalRecord saved = medicalRecordService.createMedicalRecord(effective);
+                MedicalRecord saved = medicalRecordService.createMedicalRecord(effective, selection);
                 redirectAttributes.addFlashAttribute("successMessage", "پرونده‌ی پزشکی ثبت شد.");
                 // نوبت‌محور (ویزیت) → برگشت به فهرست نوبت‌ها؛ وگرنه صفحه‌ی پرونده
                 return fromAppointment ? "redirect:/appointments" : "redirect:/medical-records/" + saved.getId();
@@ -171,7 +182,66 @@ public class MedicalRecordController {
         model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
         addVisitContext(model, effective.appointmentId());
         populateCreateForm(model, effective.patientId());
+        model.addAttribute("medRows", buildMedRows(medicineIds, quantities, notes));
         return "medical-records/form";
+    }
+
+    /** زیپ کردن ردیف‌های دارو از سه لیست موازی؛ ردیف کاملاً خالی رد می‌شود. */
+    private List<MedicineSelection> buildMedicines(List<Long> medicineIds, List<String> quantities,
+                                                   List<String> notes, BindingResult result) {
+        List<MedicineSelection> out = new ArrayList<>();
+        int n = Math.max(medicineIds == null ? 0 : medicineIds.size(),
+                 Math.max(quantities == null ? 0 : quantities.size(),
+                          notes == null ? 0 : notes.size()));
+        for (int i = 0; i < n; i++) {
+            Long id = at(medicineIds, i);
+            String rawQty = at(quantities, i);
+            String rawNotes = at(notes, i);
+            String trimmedNotes = rawNotes == null ? "" : rawNotes.trim();
+            boolean emptyRow = id == null && (rawQty == null || rawQty.isBlank()) && trimmedNotes.isBlank();
+            if (emptyRow) {
+                continue;
+            }
+            String qtyText = rawQty == null ? "" : rawQty.trim();
+            int qty;
+            if (qtyText.isEmpty()) {
+                qty = 10;   // پیش‌فرض
+            } else {
+                try {
+                    qty = Integer.parseInt(qtyText);
+                } catch (NumberFormatException e) {
+                    result.reject("record.meds", "ردیف " + (i + 1) + ": تعداد دارو نامعتبر است.");
+                    continue;
+                }
+            }
+            out.add(new MedicineSelection(id, qty, trimmedNotes));
+        }
+        return out;
+    }
+
+    /** ردیف‌های فرم بعد از خطای اعتبارسنجی بازگردانده می‌شوند تا داده‌ها از بین نرود. */
+    private List<MedRowDTO> buildMedRows(List<Long> medicineIds, List<String> quantities, List<String> notes) {
+        List<MedRowDTO> rows = new ArrayList<>();
+        int n = medicineIds == null ? 0 : medicineIds.size();
+        for (int i = 0; i < n; i++) {
+            Long id = medicineIds.get(i);
+            String name = null;
+            if (id != null) {
+                try {
+                    name = medicineService.getMedicineById(id).getName();
+                } catch (RuntimeException ignored) {
+                    name = null;
+                }
+            }
+            rows.add(new MedRowDTO(id, name,
+                    quantities == null || i >= quantities.size() ? "" : quantities.get(i),
+                    notes == null || i >= notes.size() ? "" : notes.get(i)));
+        }
+        return rows;
+    }
+
+    private static <T> T at(List<T> list, int i) {
+        return list == null || i >= list.size() ? null : list.get(i);
     }
 
     // ---------- ویرایش (فرم در صفحه‌ی جزئیات)؛ فقط مدیر و پزشک ----------

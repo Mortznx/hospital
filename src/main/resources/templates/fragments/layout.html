@@ -23,8 +23,15 @@
                     <i class="bi bi-hospital"></i> سامانه بیمارستان
                 </div>
                 <ul class="nav flex-column">
-                    <li><a class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"
+                    <li th:if="${!me.pharmacy}"><a class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"
                        th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> داشبورد</a></li>
+
+                    <!-- داروخانه: فقط داروها و نسخه‌های تجویزی -->
+                    <li class="sidebar-heading" th:if="${me.pharmacy}">داروخانه</li>
+                    <li th:if="${me.pharmacy}"><a class="nav-link" th:classappend="${active == 'medicines'} ? 'active'"
+                       th:href="@{/medicines}"><i class="bi bi-capsule"></i> داروها</a></li>
+                    <li th:if="${me.pharmacy}"><a class="nav-link" th:classappend="${active == 'pharmacy'} ? 'active'"
+                       th:href="@{/pharmacy/prescriptions}"><i class="bi bi-file-earmark-medical"></i> نسخه‌های تجویزی</a></li>
 
                        <!-- مدیریت: فقط کادر بالینی (مدیر، پذیرش، پزشک) -->
                     <li class="sidebar-heading" th:if="${me.clinical}">مدیریت</li>

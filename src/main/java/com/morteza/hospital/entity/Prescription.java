@@ -31,6 +31,16 @@ public class Prescription {
     @Column(nullable = false)
     private boolean finalized = false;
 
+    /** چاپ نسخه = تحویل دارو؛ فقط یک بار از موجودی کم می‌شود. */
+    @Column(nullable = false)
+    private boolean printed = false;
+
+    @Column(name = "printed_at")
+    private LocalDateTime printedAt;
+
+    @Column(name = "printed_by", length = 100)
+    private String printedBy;
+
     @OneToMany(mappedBy = "prescription", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<PrescriptionItem> items = new ArrayList<>();
 
@@ -79,6 +89,16 @@ public class Prescription {
         this.finalized = true;
     }
 
+    /** چاپ برای داروخانه؛ اگر قبلاً چاپ شده باشد هیچ اتفاقی نمی‌افتد (idempotent). */
+    public void markPrinted(String username) {
+        if (this.printed) {
+            throw new IllegalStateException("این نسخه قبلاً چاپ شده است.");
+        }
+        this.printed = true;
+        this.printedAt = LocalDateTime.now();
+        this.printedBy = username;
+    }
+
     private void requireEditable() {
         if (finalized) {
             throw new IllegalStateException("prescription is finalized and cannot be modified");
@@ -96,6 +116,9 @@ public class Prescription {
     public LocalDateTime getPrescriptionDate() { return prescriptionDate; }
     public String getNotes() { return notes; }
     public boolean isFinalized() { return finalized; }
+    public boolean isPrinted() { return printed; }
+    public LocalDateTime getPrintedAt() { return printedAt; }
+    public String getPrintedBy() { return printedBy; }
 
     @Override
     public String toString() {

@@ -26,6 +26,7 @@ public class SecurityConfig {
         String receptionist = UserRole.RECEPTIONIST.name();
         String doctor = UserRole.DOCTOR.name();
         String accountant = UserRole.ACCOUNTANT.name();
+        String pharmacy = UserRole.PHARMACY.name();
 
         http
             .authorizeHttpRequests(auth -> auth
@@ -49,9 +50,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/ward-reports").hasAnyRole(admin, receptionist)
                 .requestMatchers("/ward-reports/**").hasAnyRole(admin, receptionist, doctor)
 
-                // نسخه و دارو: فقط مدیر و پزشک
-                .requestMatchers("/prescriptions/**", "/medicines/**", "/medical-records/**")
+                // نسخه و پرونده: فقط مدیر و پزشک
+                .requestMatchers("/prescriptions/**", "/medical-records/**")
                     .hasAnyRole(admin, doctor)
+                // داروخانه: فقط داروها و مسیر pharmacy (جست‌وجوی دارو برای فرم پزشک هم باز است)
+                .requestMatchers(HttpMethod.GET, "/medicines/search").hasAnyRole(admin, doctor, pharmacy)
+                .requestMatchers("/medicines/**").hasAnyRole(admin, doctor, pharmacy)
+                .requestMatchers("/pharmacy/**").hasAnyRole(admin, pharmacy)
 
                 // ثبت و تغییر بیمار فقط مدیر و پذیرش
                 .requestMatchers(HttpMethod.POST, "/patients/**").hasAnyRole(admin, receptionist)
