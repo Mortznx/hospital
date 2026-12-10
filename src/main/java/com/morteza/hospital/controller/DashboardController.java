@@ -1,6 +1,10 @@
 package com.morteza.hospital.controller;
 
+import com.morteza.hospital.enums.UserRole;
+import com.morteza.hospital.security.CustomUserDetails;
 import com.morteza.hospital.service.DashboardService;
+import com.morteza.hospital.service.DepartmentService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,9 +13,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+    private final DepartmentService departmentService;
 
-    public DashboardController(DashboardService dashboardService) {
+    public DashboardController(DashboardService dashboardService,
+                               DepartmentService departmentService) {
         this.dashboardService = dashboardService;
+        this.departmentService = departmentService;
     }
 
     @GetMapping("/")
@@ -20,8 +27,23 @@ public class DashboardController {
     }
 
     @GetMapping("/dashboard")
-    public String showDashboard(Model model) {
-        model.addAttribute("stats", dashboardService.getDashboardStatistics());
+    public String showDashboard(@AuthenticationPrincipal CustomUserDetails me, Model model) {
+        Long scopeDepartmentId = scopeDepartmentId(me);
+        if (scopeDepartmentId != null) {
+            model.addAttribute("stats", dashboardService.getDepartmentStatistics(scopeDepartmentId));
+            model.addAttribute("scopeDepartmentName",
+                    departmentService.getDepartmentById(scopeDepartmentId).getName());
+        } else {
+            model.addAttribute("stats", dashboardService.getDashboardStatistics());
+        }
         return "dashboard/index";
+    }
+
+    /** حساب پذیرش متصل به بخش → شناسه‌ی همان بخش؛ در غیر این صورت null (نمایش همه). */
+    private static Long scopeDepartmentId(CustomUserDetails me) {
+        if (me == null || me.getRole() != UserRole.RECEPTIONIST) {
+            return null;
+        }
+        return me.getDepartmentId();
     }
 }
