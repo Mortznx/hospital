@@ -9,12 +9,13 @@
 </div>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>نام کاربری</th><th>نقش</th><th>پزشک</th><th>وضعیت</th><th>تاریخ ایجاد</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>نام کاربری</th><th>نقش</th><th>پزشک</th><th>بخش</th><th>وضعیت</th><th>تاریخ ایجاد</th><th></th></tr></thead>
     <tbody>
     <tr th:each="u : ${users}">
         <td><a th:href="@{/users/{id}(id=${u.id})}" th:text="${u.username}">user</a></td>
         <td th:text="#{|role.${u.role}|}">نقش</td>
         <td th:text="${u.doctorName} ?: '—'">—</td>
+        <td th:text="${u.departmentName} ?: '—'">—</td>
         <td><span th:replace="~{fragments/ui :: active(${u.enabled})}"></span></td>
         <td><span th:replace="~{fragments/ui :: day(${u.createdAt})}"></span></td>
         <td class="text-end"><a th:href="@{/users/{id}(id=${u.id})}" class="btn btn-sm btn-outline-primary">مدیریت</a></td>

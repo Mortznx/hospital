@@ -10,6 +10,9 @@
         </a>
     </div>
 
+    <div class="alert alert-info py-2 mb-2" th:if="${scopeDepartmentName}">
+        <i class="bi bi-building me-1"></i>نمایش بیماران بخش «<span th:text="${scopeDepartmentName}"></span>»
+    </div>
     <!-- جست‌وجو (بر اساس نام خانوادگی) -->
     <form th:action="@{/patients}" method="get" class="card card-body mb-3">
         <div class="input-group">

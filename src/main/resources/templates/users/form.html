@@ -10,6 +10,15 @@
         <div class="row g-3">
             <div th:replace="~{fragments/form :: input('نام کاربری', 'username', 'text', false)}"></div>
             <div th:replace="~{fragments/form :: select('نقش', 'role', ${roles}, 'role')}"></div>
+            <!-- فقط برای پذیرش: بخش این حساب (داشبورد و لیست‌ها فقط همین بخش را نشان می‌دهد) -->
+            <div class="col-md-6">
+                <label class="form-label" for="departmentId">بخش (برای پذیرش؛ اختیاری)</label>
+                <select class="form-select" id="departmentId" th:field="*{departmentId}">
+                    <option value="">— بدون بخش (سراسری / همه‌ی بیمارستان) —</option>
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"></option>
+                </select>
+                <div class="form-text">حساب پذیرش فقط داده‌های همین بخش (پزشکان، بیماران، نوبت‌ها، تخت‌های آزاد و بستری‌های همان بخش) را می‌بیند.</div>
+            </div>
             <div th:replace="~{fragments/form :: input('رمز عبور (حداقل ۸ کاراکتر)', 'password', 'password', false)}"></div>
             <div th:replace="~{fragments/form :: input('تکرار رمز عبور', 'confirmPassword', 'password', false)}"></div>
             <!-- نقش پزشک از این فرم حذف شده است؛ حساب پزشک به‌صورت خودکار هنگام ثبت پزشک ساخته می‌شود -->

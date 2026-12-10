@@ -12,6 +12,7 @@
     <div class="col-lg-6"><div class="card"><div class="card-header">اطلاعات</div><div class="card-body"><dl class="row mb-0">
         <dt class="col-sm-4">نقش</dt><dd class="col-sm-8" th:text="#{|role.${user.role}|}"></dd>
         <th:block th:replace="~{fragments/ui :: dl('پزشک مرتبط', ${user.doctorName})}"></th:block>
+        <dt class="col-sm-4">بخش</dt><dd class="col-sm-8" th:text="${user.departmentName} ?: '—'">—</dd>
         <dt class="col-sm-4">تاریخ ایجاد</dt><dd class="col-sm-8"><span th:replace="~{fragments/ui :: datetime(${user.createdAt})}"></span></dd>
     </dl>
     <hr>
@@ -20,6 +21,18 @@
     </div></div></div>
 
     <div class="col-lg-6">
+        <form th:if="${isReceptionist}" th:action="@{/users/{id}/department(id=${user.id})}" method="post" class="card mb-3">
+            <div class="card-header">اتصال به بخش</div>
+            <div class="card-body">
+                <select name="departmentId" class="form-select">
+                    <option value="">— بدون بخش (نمایش همه‌ی بیمارستان) —</option>
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                            th:selected="${d.id == user.departmentId}"></option>
+                </select>
+                <p class="text-muted small mt-2 mb-0">با اتصال به بخش، این حساب در داشبورد، لیست بیماران، لیست پزشکان و لیست نوبت‌ها فقط داده‌های همان بخش را می‌بیند.</p>
+            </div>
+            <div class="card-footer d-flex gap-2"><button class="btn btn-primary">ذخیره‌ی بخش</button></div>
+        </form>
         <form th:action="@{/users/{id}/role(id=${user.id})}" method="post" class="card mb-3">
             <div class="card-header">تغییر نقش</div>
             <div class="card-body">
@@ -50,5 +63,5 @@
 })();
 </script>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674ddc6dba04562',t:'MTc5NjgyODI4OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674ddc6dba04562',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

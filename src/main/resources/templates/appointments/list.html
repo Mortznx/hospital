@@ -7,6 +7,7 @@
     <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>نوبت‌ها</h4>
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span th:if="${doctorScope}" class="badge text-bg-info">فقط نوبت‌های شما</span>
+        <span th:if="${scopeDepartmentName}" class="badge text-bg-primary">بخش: <span th:text="${scopeDepartmentName}"></span></span>
         <span th:if="${!doctorScope and (doctorId != null or patientId != null)}">
             <a th:href="@{/appointments}" class="btn btn-sm btn-outline-secondary">حذف فیلتر</a></span>
         <span class="text-muted small" th:if="${!doctorScope and doctorId == null and patientId == null}">ثبت نوبت از صفحه‌ی بیمار انجام می‌شود.</span>
