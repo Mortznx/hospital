@@ -1,27 +1,130 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('پرونده های پزشکی', ~{::main}, 'patients')}">
+      th:replace="~{fragments/layout :: layout('نوبت ها', ~{::main}, 'appointments')}">
 <body>
 <main>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="mb-0"><i class="bi bi-journal-medical me-2"></i>پرونده‌های
-        <a th:href="@{/patients/{id}(id=${patient.id})}" th:text="${patient.firstName + ' ' + patient.lastName}"></a></h4>
-    <a th:if="${me.doctor}" th:href="@{/medical-records/new(patientId=${patient.id})}" class="btn btn-primary">
-        <i class="bi bi-journal-plus me-1"></i>ثبت پرونده‌ی جدید</a>
+    <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>نوبت‌ها</h4>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span th:if="${doctorScope}" class="badge text-bg-info">فقط نوبت‌های شما</span>
+        <span th:if="${!doctorScope and (doctorId != null or patientId != null)}">
+            <a th:href="@{/appointments}" class="btn btn-sm btn-outline-secondary">حذف فیلتر</a></span>
+        <span class="text-muted small" th:if="${!doctorScope and doctorId == null and patientId == null}">ثبت نوبت از صفحه‌ی بیمار انجام می‌شود.</span>
+    </div>
 </div>
-<div class="card"><div class="table-responsive">
+
+<div class="card mb-4 border-warning-subtle">
+    <div class="card-header d-flex justify-content-between align-items-center bg-warning-subtle">
+        <span><i class="bi bi-hourglass-split me-2"></i>ویزیت نشده‌ها <span class="text-muted small">(تأییدشده)</span></span>
+        <span class="badge text-bg-warning" th:text="${unvisitedPage.totalElements}">0</span>
+    </div>
+    <div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>تاریخ مراجعه</th><th>پزشک</th><th>تشخیص</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>زمان</th><th>بیمار</th><th>پزشک</th><th>علت مراجعه</th><th>وضعیت</th><th></th></tr></thead>
     <tbody>
-    <tr th:each="r : ${records}">
-        <td><span th:replace="~{fragments/ui :: datetime(${r.visitDate})}"></span></td>
-        <td th:text="${r.doctorName}">پزشک</td>
-        <td th:text="${r.diagnosis != null} ? ${#strings.abbreviate(r.diagnosis, 60)} : '—'">—</td>
-        <td class="text-end"><a th:href="@{/medical-records/{id}(id=${r.id})}" class="btn btn-sm btn-outline-primary">مشاهده</a></td>
+    <tr th:each="a : ${unvisitedPage.content}">
+        <td><span th:replace="~{fragments/ui :: datetime(${a.appointmentDateTime})}"></span></td>
+        <td><a th:href="@{/patients/{id}(id=${a.patientId})}" th:text="${a.patientName}">بیمار</a></td>
+        <td>
+            <a th:if="${!doctorScope}" th:href="@{/appointments(doctorId=${a.doctorId})}" th:text="${a.doctorName}">پزشک</a>
+            <span th:if="${doctorScope}" th:text="${a.doctorName}">پزشک</span>
+        </td>
+        <td th:text="${a.reason}">علت</td>
+        <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
     </tr>
-    <th:block th:if="${#lists.isEmpty(records)}"><tr th:replace="~{fragments/ui :: empty(4, 'پرونده‌ای ثبت نشده است.')}"></tr></th:block>
+    <tr th:if="${unvisitedPage.empty}"><td colspan="6" class="text-center text-muted py-4">نوبت ویزیت‌نشده‌ای وجود ندارد.</td></tr>
     </tbody>
-</table></div></div>
+</table>
+    </div>
+    <div class="card-body pt-2" th:if="${unvisitedPage.totalPages > 1}">
+        <nav><ul class="pagination mb-0">
+            <li class="page-item" th:classappend="${unvisitedPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number - 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">قبلی</a></li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, unvisitedPage.totalPages - 1)}"
+                th:classappend="${i == unvisitedPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${i}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
+            <li class="page-item" th:classappend="${unvisitedPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number + 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">بعدی</a></li>
+        </ul></nav>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clipboard-check me-2"></i>ویزیت شده‌ها <span class="text-muted small">(انجام‌شده)</span></span>
+        <span class="badge text-bg-success" th:text="${visitedPage.totalElements}">0</span>
+    </div>
+    <div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>زمان</th><th>بیمار</th><th>پزشک</th><th>علت مراجعه</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="a : ${visitedPage.content}">
+        <td><span th:replace="~{fragments/ui :: datetime(${a.appointmentDateTime})}"></span></td>
+        <td><a th:href="@{/patients/{id}(id=${a.patientId})}" th:text="${a.patientName}">بیمار</a></td>
+        <td>
+            <a th:if="${!doctorScope}" th:href="@{/appointments(doctorId=${a.doctorId})}" th:text="${a.doctorName}">پزشک</a>
+            <span th:if="${doctorScope}" th:text="${a.doctorName}">پزشک</span>
+        </td>
+        <td th:text="${a.reason}">علت</td>
+        <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+    </tr>
+    <tr th:if="${visitedPage.empty}"><td colspan="6" class="text-center text-muted py-4">نوبت ویزیت‌شده‌ای وجود ندارد.</td></tr>
+    </tbody>
+</table>
+    </div>
+    <div class="card-body pt-2" th:if="${visitedPage.totalPages > 1}">
+        <nav><ul class="pagination mb-0">
+            <li class="page-item" th:classappend="${visitedPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number - 1}, otherPage=${otherPage.number})}">قبلی</a></li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, visitedPage.totalPages - 1)}"
+                th:classappend="${i == visitedPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${i}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
+            <li class="page-item" th:classappend="${visitedPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number + 1}, otherPage=${otherPage.number})}">بعدی</a></li>
+        </ul></nav>
+    </div>
+</div>
+
+<div class="card" th:if="${!doctorScope}">
+    <div class="card-header d-flex justify-content-between align-items-center bg-light">
+        <span><i class="bi bi-inbox me-2"></i>سایر وضعیت‌ها <span class="text-muted small">(فقط بخش: در انتظار تأیید، لغوشده، عدم مراجعه)</span></span>
+        <span class="badge text-bg-secondary" th:text="${otherPage.totalElements}">0</span>
+    </div>
+    <div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>زمان</th><th>بیمار</th><th>پزشک</th><th>علت مراجعه</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="a : ${otherPage.content}">
+        <td><span th:replace="~{fragments/ui :: datetime(${a.appointmentDateTime})}"></span></td>
+        <td><a th:href="@{/patients/{id}(id=${a.patientId})}" th:text="${a.patientName}">بیمار</a></td>
+        <td>
+            <a th:if="${!doctorScope}" th:href="@{/appointments(doctorId=${a.doctorId})}" th:text="${a.doctorName}">پزشک</a>
+            <span th:if="${doctorScope}" th:text="${a.doctorName}">پزشک</span>
+        </td>
+        <td th:text="${a.reason}">علت</td>
+        <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+    </tr>
+    <tr th:if="${otherPage.empty}"><td colspan="6" class="text-center text-muted py-4">مورد دیگری برای نمایش وجود ندارد.</td></tr>
+    </tbody>
+</table>
+    </div>
+    <div class="card-body pt-2" th:if="${otherPage.totalPages > 1}">
+        <nav><ul class="pagination mb-0">
+            <li class="page-item" th:classappend="${otherPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number - 1})}">قبلی</a></li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, otherPage.totalPages - 1)}"
+                th:classappend="${i == otherPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${i})}" th:text="${i + 1}">1</a></li>
+            <li class="page-item" th:classappend="${otherPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number + 1})}">بعدی</a></li>
+        </ul></nav>
+    </div>
+</div>
+
+<p class="text-muted small mt-2 mb-0">لیست‌ها بر اساس زمان نوبت از قدیم به جدید مرتب شده‌اند.</p>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d8ef4b894562',t:'MTc5NjgyODA5MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d8ef4b894562',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
