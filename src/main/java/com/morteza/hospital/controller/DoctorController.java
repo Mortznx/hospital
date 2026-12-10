@@ -7,6 +7,9 @@ import com.morteza.hospital.enums.Gender;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.mapper.DepartmentMapper;
 import com.morteza.hospital.mapper.DoctorMapper;
+import com.morteza.hospital.enums.UserRole;
+import com.morteza.hospital.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.DoctorService;
 import jakarta.validation.Valid;
@@ -66,9 +69,21 @@ public class DoctorController {
     public String listDoctors(@RequestParam(required = false) Long departmentId,
                               @RequestParam(defaultValue = "0") int page,
                               @RequestParam(defaultValue = "20") int size,
+                              @AuthenticationPrincipal CustomUserDetails me,
                               Model model) {
         Page<DoctorDTO> doctors;
-        if (departmentId != null) {
+        Long scopeDepartmentId = scopeDepartmentId(me);
+        if (scopeDepartmentId != null) {
+            // حساب پذیرش متصل به بخش: فقط پزشکان همان بخش (پارامتر فیلتر نادیده گرفته می‌شود)
+            PageRequest pageable = PageRequest.of(
+                    Math.max(page, 0),
+                    Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                    Sort.by("lastName", "firstName"));
+            doctors = doctorService.getDoctorsByDepartmentPaged(scopeDepartmentId, pageable)
+                    .map(doctorMapper::toDto);
+            model.addAttribute("scopeDepartmentName",
+                    departmentService.getDepartmentById(scopeDepartmentId).getName());
+        } else if (departmentId != null) {
             doctors = new PageImpl<>(doctorService.getDoctorsByDepartment(departmentId).stream()
                     .map(doctorMapper::toDto)
                     .toList());
@@ -187,5 +202,14 @@ public class DoctorController {
         return departmentService.getAllDepartments().stream()
                 .map(departmentMapper::toDto)
                 .toList();
+    }
+
+
+    /** حساب پذیرش متصل به بخش → شناسه‌ی همان بخش؛ در غیر این صورت null (نمایش همه). */
+    private static Long scopeDepartmentId(CustomUserDetails me) {
+        if (me == null || me.getRole() != UserRole.RECEPTIONIST) {
+            return null;
+        }
+        return me.getDepartmentId();
     }
 }

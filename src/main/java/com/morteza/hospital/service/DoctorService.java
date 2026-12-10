@@ -105,6 +105,14 @@ public class DoctorService {
         return doctorRepository.findAll(pageable);
     }
 
+    /** همان فیلتر بخش، با صفحه‌بندی (برای حساب پذیرش متصل به بخش). */
+    public Page<Doctor> getDoctorsByDepartmentPaged(Long departmentId, Pageable pageable) {
+        if (!departmentRepository.existsById(Ids.require(departmentId, "departmentId"))) {
+            throw new ResourceNotFoundException("Department", departmentId);
+        }
+        return doctorRepository.findByDepartmentId(departmentId, pageable);
+    }
+
     public List<Doctor> getDoctorsByDepartment(Long departmentId) {
         if (!departmentRepository.existsById(Ids.require(departmentId, "departmentId"))) {
             throw new ResourceNotFoundException("Department", departmentId);

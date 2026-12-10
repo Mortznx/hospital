@@ -11,7 +11,7 @@ public class AdmissionMapper {
     public AdmissionResponseDTO toResponse(Admission a) {
         Bed bed = a.getBed();
         return new AdmissionResponseDTO(
-                a.getId(), a.getPatient().getId(), a.getPatient().getFullName(),
+                a.getId(), a.getPatient().getId(), a.getPatient().getFullName(), a.getPatient().getPatientCode(),
                 bed.getId(), bed.getBedNumber(), bed.getRoom().getRoomNumber(),
                 a.getAdmissionDate(), a.getDischargeDate(), a.getAdmissionReason(),
                 a.getStatus(), a.getStayDuration());

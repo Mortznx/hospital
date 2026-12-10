@@ -43,26 +43,58 @@ public class DashboardService {
     }
 
     public DashboardDTO getDashboardStatistics() {
+        return build(null);
+    }
+
+    /** آمار فقط برای یک بخش مشخص (حساب پذیرش متصل به بخش). درآمد صفر برمی‌گرداند (کارت درآمد پنهان است). */
+    public DashboardDTO getDepartmentStatistics(Long departmentId) {
+        if (departmentId == null) {
+            throw new IllegalArgumentException("departmentId must not be null");
+        }
+        return build(departmentId);
+    }
+
+    private DashboardDTO build(Long departmentId) {
         LocalDate today = LocalDate.now();
         LocalDateTime start = today.atStartOfDay();
         LocalDateTime end = today.plusDays(1).atStartOfDay();
 
         // نوبت‌های لغوشده در شمارش امروز نمی‌آیند
         long todayAppointments = 0;
-        for (AppointmentRepository.StatusCount row : appointmentRepository.summarizeByStatus(start, end)) {
-            if (row.getStatus() != AppointmentStatus.CANCELLED) {
-                todayAppointments += row.getTotal();
+        if (departmentId == null) {
+            for (AppointmentRepository.StatusCount row : appointmentRepository.summarizeByStatus(start, end)) {
+                if (row.getStatus() != AppointmentStatus.CANCELLED) {
+                    todayAppointments += row.getTotal();
+                }
+            }
+        } else {
+            for (AppointmentRepository.StatusCount row : appointmentRepository.summarizeByStatusAndDepartment(start, end, departmentId)) {
+                if (row.getStatus() != AppointmentStatus.CANCELLED) {
+                    todayAppointments += row.getTotal();
+                }
             }
         }
 
-        BigDecimal revenue = paymentRepository.sumAllAmount();
+        long patientCount = departmentId == null
+                ? patientRepository.countByActiveTrue()
+                : patientRepository.countWardPatients(departmentId, AdmissionStatus.ADMITTED);
+        long doctorCount = departmentId == null
+                ? doctorRepository.countByActiveTrue()
+                : doctorRepository.countByActiveTrueAndDepartmentId(departmentId);
+        long activeAdmissions = departmentId == null
+                ? admissionRepository.countByStatus(AdmissionStatus.ADMITTED)
+                : admissionRepository.countByStatusAndBed_Room_Department_Id(AdmissionStatus.ADMITTED, departmentId);
+        long availableBeds = departmentId == null
+                ? bedRepository.countByStatus(BedStatus.AVAILABLE)
+                : bedRepository.countByDepartmentIdAndStatus(departmentId, BedStatus.AVAILABLE);
 
-        return new DashboardDTO(
-                patientRepository.countByActiveTrue(),
-                doctorRepository.countByActiveTrue(),
-                todayAppointments,
-                admissionRepository.countByStatus(AdmissionStatus.ADMITTED),
-                bedRepository.countByStatus(BedStatus.AVAILABLE),
-                revenue != null ? revenue : BigDecimal.ZERO);
+        BigDecimal revenue = BigDecimal.ZERO;
+        if (departmentId == null) {
+            BigDecimal total = paymentRepository.sumAllAmount();
+            revenue = total != null ? total : BigDecimal.ZERO;
+        }
+
+        return new DashboardDTO(patientCount, doctorCount, todayAppointments,
+                activeAdmissions, availableBeds, revenue);
     }
 }

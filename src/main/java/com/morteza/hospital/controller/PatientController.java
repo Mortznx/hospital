@@ -6,7 +6,11 @@ import com.morteza.hospital.enums.MaritalStatus;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.mapper.PatientMapper;
+import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.PatientService;
+import com.morteza.hospital.enums.UserRole;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.data.domain.Page;
@@ -42,10 +46,13 @@ public class PatientController {
 
     private final PatientService patientService;
     private final PatientMapper patientMapper;
+    private final DepartmentService departmentService;
 
-    public PatientController(PatientService patientService, PatientMapper patientMapper) {
+    public PatientController(PatientService patientService, PatientMapper patientMapper,
+                             DepartmentService departmentService) {
         this.patientService = patientService;
         this.patientMapper = patientMapper;
+        this.departmentService = departmentService;
     }
 
     /** رشته‌های خالی فرم (مثل گروه خونی انتخاب‌نشده) به null تبدیل می‌شوند. */
@@ -60,14 +67,25 @@ public class PatientController {
     public String listPatients(@RequestParam(required = false) String q,
                                @RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "20") int size,
+                               @AuthenticationPrincipal CustomUserDetails me,
                                Model model) {
+        PageRequest pageable = PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+                Sort.by("lastName", "firstName"));
+        Long scopeDepartmentId = scopeDepartmentId(me);
         Page<PatientDTO> patients;
-        if (q == null || q.isBlank()) {
+        if (scopeDepartmentId != null) {
+            // حساب پذیرش متصل به بخش: فقط بیماران همان بخش (بستری فعلی + نوبت با پزشکان بخش)
+            if (q == null || q.isBlank()) {
+                patients = patientService.getWardPatients(scopeDepartmentId, pageable).map(patientMapper::toDto);
+            } else {
+                patients = patientService.searchWardPatients(scopeDepartmentId, q, pageable).map(patientMapper::toDto);
+            }
+            model.addAttribute("scopeDepartmentName",
+                    departmentService.getDepartmentById(scopeDepartmentId).getName());
+        } else if (q == null || q.isBlank()) {
             // مرتب‌سازی ثابت و سقف اندازه‌ی صفحه؛ پارامتر sort از کلاینت پذیرفته نمی‌شود
-            PageRequest pageable = PageRequest.of(
-                    Math.max(page, 0),
-                    Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                    Sort.by("lastName", "firstName"));
             patients = patientService.getAllPatients(pageable).map(patientMapper::toDto);
         } else {
             List<PatientDTO> found = patientService.searchPatients(q).stream()
@@ -175,5 +193,14 @@ public class PatientController {
         model.addAttribute("genders", Gender.values());
         model.addAttribute("bloodTypes", BLOOD_TYPES);
         model.addAttribute("maritalStatuses", MaritalStatus.values());
+    }
+
+
+    /** حساب پذیرش متصل به بخش → شناسه‌ی همان بخش؛ در غیر این صورت null (نمایش همه). */
+    private static Long scopeDepartmentId(CustomUserDetails me) {
+        if (me == null || me.getRole() != UserRole.RECEPTIONIST) {
+            return null;
+        }
+        return me.getDepartmentId();
     }
 }

@@ -31,6 +31,8 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
 
     long countByStatus(AdmissionStatus status);
 
+    long countByStatusAndBed_Room_Department_Id(AdmissionStatus status, Long departmentId);
+
     @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
     Optional<Admission> findByBedIdAndStatus(Long bedId, AdmissionStatus status);
 

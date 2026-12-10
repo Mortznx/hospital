@@ -10,10 +10,11 @@ public record CreateUserDTO(
         @NotBlank @Size(max = 72) String password,
         @NotBlank String confirmPassword,
         @NotNull UserRole role,
-        Long doctorId) {          // required when role is DOCTOR
+        Long doctorId,             // required when role is DOCTOR
+        Long departmentId) {      // optional; RECEPTIONIST only (null = global / whole hospital)
 
     public static CreateUserDTO empty() {
-        return new CreateUserDTO(null, null, null, null, null);
+        return new CreateUserDTO(null, null, null, null, null, null);
     }
 
     /** Never print passwords in logs. */

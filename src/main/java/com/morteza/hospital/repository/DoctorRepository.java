@@ -24,6 +24,11 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     List<Doctor> findByDepartmentId(Long departmentId);
 
     @EntityGraph(attributePaths = "department")
+    Page<Doctor> findByDepartmentId(Long departmentId, Pageable pageable);
+
+    long countByActiveTrueAndDepartmentId(Long departmentId);
+
+    @EntityGraph(attributePaths = "department")
     List<Doctor> findByActiveTrue();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

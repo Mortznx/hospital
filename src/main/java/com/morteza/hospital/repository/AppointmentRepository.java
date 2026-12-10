@@ -32,6 +32,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     Page<Appointment> findByDoctorIdAndStatusIn(Long doctorId, Collection<AppointmentStatus> statuses, Pageable pageable);
 
     @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findByDoctor_Department_IdAndStatusIn(Long departmentId, Collection<AppointmentStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findByPatientIdAndDoctor_Department_IdAndStatusIn(Long patientId, Long departmentId, Collection<AppointmentStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     Page<Appointment> findByPatientIdAndStatusIn(Long patientId, Collection<AppointmentStatus> statuses, Pageable pageable);
 
     List<Appointment> findByAppointmentDateTimeBetween(LocalDateTime start, LocalDateTime end);
@@ -53,6 +59,17 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             """)
     List<StatusCount> summarizeByStatus(@Param("start") LocalDateTime start,
                                         @Param("end") LocalDateTime end);
+
+    @Query("""
+            select a.status as status, count(a) as total
+            from Appointment a
+            where a.appointmentDateTime >= :start and a.appointmentDateTime < :end
+              and a.doctor.department.id = :departmentId
+            group by a.status
+            """)
+    List<StatusCount> summarizeByStatusAndDepartment(@Param("start") LocalDateTime start,
+                                                     @Param("end") LocalDateTime end,
+                                                     @Param("departmentId") Long departmentId);
 
     interface StatusCount {
         AppointmentStatus getStatus();

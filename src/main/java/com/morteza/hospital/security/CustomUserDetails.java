@@ -22,6 +22,7 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
     private final UserRole role;
     private final boolean enabled;
     private final Long doctorId;          // فقط برای کاربر پزشک؛ در غیر این صورت null
+    private final Long departmentId;      // فقط برای کاربر پذیرش؛ در غیر این صورت null
 
     public CustomUserDetails(User user) {
         this.id = user.getId();
@@ -30,6 +31,7 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
         this.role = user.getRole();
         this.enabled = user.isEnabled();
         this.doctorId = (user.getDoctorProfile() != null) ? user.getDoctorProfile().getId() : null;
+        this.departmentId = (user.getDepartment() != null) ? user.getDepartment().getId() : null;
     }
 
     @Override
@@ -69,6 +71,10 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
 
     public Long getDoctorId() {
         return doctorId;
+    }
+
+    public Long getDepartmentId() {
+        return departmentId;
     }
 
     // برای مدیریت Sessionها، دو کاربر با نام کاربری یکسان یکی حساب می‌شوند

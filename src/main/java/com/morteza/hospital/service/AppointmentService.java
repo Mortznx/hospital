@@ -116,6 +116,13 @@ public class AppointmentService {
     public Page<Appointment> searchAppointments(Long doctorId, Long patientId,
                                                 Collection<AppointmentStatus> statuses,
                                                 Pageable pageable) {
+        return searchAppointments(doctorId, patientId, null, statuses, pageable);
+    }
+
+    /** مانند حالت ساده؛ با پارامتر departmentId فقط نوبت‌های پزشکان آن بخش دیده می‌شوند. */
+    public Page<Appointment> searchAppointments(Long doctorId, Long patientId, Long departmentId,
+                                                Collection<AppointmentStatus> statuses,
+                                                Pageable pageable) {
         if (statuses == null || statuses.isEmpty()) {
             return Page.empty(pageable);
         }
@@ -131,7 +138,14 @@ public class AppointmentService {
             if (!patientRepository.existsById(patientId)) {
                 throw new ResourceNotFoundException("Patient", patientId);
             }
+            if (departmentId != null) {
+                return appointmentRepository
+                        .findByPatientIdAndDoctor_Department_IdAndStatusIn(patientId, departmentId, statuses, pageable);
+            }
             return appointmentRepository.findByPatientIdAndStatusIn(patientId, statuses, pageable);
+        }
+        if (departmentId != null) {
+            return appointmentRepository.findByDoctor_Department_IdAndStatusIn(departmentId, statuses, pageable);
         }
         return appointmentRepository.findByStatusIn(statuses, pageable);
     }

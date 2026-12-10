@@ -9,6 +9,7 @@ public record AdmissionResponseDTO(
         Long id,
         Long patientId,
         String patientName,
+        String patientCode,
         Long bedId,
         String bedNumber,
         String roomNumber,

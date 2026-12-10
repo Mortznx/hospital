@@ -10,6 +10,7 @@ import com.morteza.hospital.mapper.AppointmentMapper;
 import com.morteza.hospital.mapper.DoctorMapper;
 import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.service.AppointmentService;
+import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.security.CustomUserDetails;
@@ -57,19 +58,22 @@ public class AppointmentController {
     private final AppointmentMapper appointmentMapper;
     private final PatientMapper patientMapper;
     private final DoctorMapper doctorMapper;
+    private final DepartmentService departmentService;
 
     public AppointmentController(AppointmentService appointmentService,
                                  PatientService patientService,
                                  DoctorService doctorService,
                                  AppointmentMapper appointmentMapper,
                                  PatientMapper patientMapper,
-                                 DoctorMapper doctorMapper) {
+                                 DoctorMapper doctorMapper,
+                                 DepartmentService departmentService) {
         this.appointmentService = appointmentService;
         this.patientService = patientService;
         this.doctorService = doctorService;
         this.appointmentMapper = appointmentMapper;
         this.patientMapper = patientMapper;
         this.doctorMapper = doctorMapper;
+        this.departmentService = departmentService;
     }
 
     @InitBinder
@@ -89,8 +93,13 @@ public class AppointmentController {
                                    @RequestParam(defaultValue = "20") int size,
                                    @AuthenticationPrincipal CustomUserDetails me,
                                    Model model) {
-                // پزشک فقط نوبت‌های خودش را می‌بیند؛ فیلترها برای او نادیده گرفته می‌شوند
+        // پزشک فقط نوبت‌های خودش را می‌بیند؛ فیلترها برای او نادیده گرفته می‌شوند
         boolean doctorScope = me != null && me.getRole() == UserRole.DOCTOR;
+        Long scopeDepartmentId = (me != null && me.getRole() == UserRole.RECEPTIONIST) ? me.getDepartmentId() : null;
+        if (scopeDepartmentId != null) {
+            // حساب پذیرش متصل به بخش: فقط نوبت‌های پزشکان همان بخش (فیلتر پزشک نادیده گرفته می‌شود)
+            doctorId = null;
+        }
         if (doctorScope) {
             if (me.getDoctorId() == null) {
                 model.addAttribute("unvisitedPage", Page.empty());
@@ -106,17 +115,17 @@ public class AppointmentController {
             patientId = null;
         }
         Page<AppointmentDTO> unvisited = appointmentService
-                .searchAppointments(doctorId, patientId, UNVISITED_STATUSES,
+                .searchAppointments(doctorId, patientId, scopeDepartmentId, UNVISITED_STATUSES,
                         sectionPage(unvisitedPage, size))
                 .map(appointmentMapper::toDto);
         Page<AppointmentDTO> visited = appointmentService
-                .searchAppointments(doctorId, patientId, VISITED_STATUSES,
+                .searchAppointments(doctorId, patientId, scopeDepartmentId, VISITED_STATUSES,
                         sectionPage(visitedPage, size))
                 .map(appointmentMapper::toDto);
         Page<AppointmentDTO> other = doctorScope
                 ? Page.<AppointmentDTO>empty(sectionPage(otherPage, size))
                 : appointmentService
-                .searchAppointments(doctorId, patientId, OTHER_STATUSES,
+                .searchAppointments(doctorId, patientId, scopeDepartmentId, OTHER_STATUSES,
                         sectionPage(otherPage, size))
                 .map(appointmentMapper::toDto);
         model.addAttribute("unvisitedPage", unvisited);
@@ -125,6 +134,10 @@ public class AppointmentController {
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("patientId", patientId);
         model.addAttribute("doctorScope", doctorScope);
+        if (scopeDepartmentId != null) {
+            model.addAttribute("scopeDepartmentName",
+                    departmentService.getDepartmentById(scopeDepartmentId).getName());
+        }
         return "appointments/list";
     }
 

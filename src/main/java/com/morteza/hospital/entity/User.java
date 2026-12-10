@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
@@ -47,6 +48,11 @@ public class User {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    /** فقط برای حساب‌هایی با نقش RECEPTIONIST: بخشی که این حساب مسئول آن است؛ null یعنی بدون محدودیت. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "department_id")
+    private Department department;
 
     /** فقط برای کاربرانی با نقش DOCTOR مقدار دارد. */
     @OneToOne(fetch = FetchType.LAZY)
@@ -150,6 +156,19 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    /** اتصال/جدا کردن حساب از بخش (فقط برای پذیرش استفاده می‌شود؛ اعتبارسنجی نقش در سرویس است). */
+    public void linkDepartment(Department department) {
+        this.department = department;
+    }
+
+    public void clearDepartment() {
+        this.department = null;
+    }
+
+    public Department getDepartment() {
+        return department;
     }
 
     public Doctor getDoctorProfile() {

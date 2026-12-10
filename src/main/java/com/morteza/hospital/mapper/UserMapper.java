@@ -11,6 +11,8 @@ public class UserMapper {
         boolean isDoctor = u.getDoctorProfile() != null;
         return new UserDTO(u.getId(), u.getUsername(), u.getRole(), u.isEnabled(), u.getCreatedAt(),
                 isDoctor ? u.getDoctorProfile().getId() : null,
-                isDoctor ? u.getDoctorProfile().getFullName() : null);
+                isDoctor ? u.getDoctorProfile().getFullName() : null,
+                u.getDepartment() != null ? u.getDepartment().getId() : null,
+                u.getDepartment() != null ? u.getDepartment().getName() : null);
     }
 }

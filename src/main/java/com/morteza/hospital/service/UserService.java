@@ -1,12 +1,14 @@
 package com.morteza.hospital.service;
 
 import com.morteza.hospital.entity.Doctor;
+import com.morteza.hospital.entity.Department;
 import com.morteza.hospital.entity.User;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.exception.InvalidPasswordException;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.repository.DoctorRepository;
+import com.morteza.hospital.repository.DepartmentRepository;
 import com.morteza.hospital.repository.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,12 +26,15 @@ public class UserService {
     private static final int MAX_PASSWORD_BYTES = 72;   // BCrypt limit
 
     private final UserRepository userRepository;
+    private final DepartmentRepository departmentRepository;
     private final DoctorRepository doctorRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, DoctorRepository doctorRepository,
+    public UserService(UserRepository userRepository,
+                           DepartmentRepository departmentRepository, DoctorRepository doctorRepository,
                        PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.departmentRepository = departmentRepository;
         this.doctorRepository = doctorRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -86,6 +91,39 @@ public class UserService {
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateResourceException("این نام کاربری یا این پزشک قبلاً حساب کاربری دارد.");
         }
+    }
+
+    /** مثل حالت ۴ آرگومانی؛ بخش برای پذیرش اختیاری است (null = سراسری / همه‌ی بیمارستان). */
+    @Transactional
+    public User createUser(String username, String rawPassword, UserRole role, Long doctorId, Long departmentId) {
+        if (role == UserRole.RECEPTIONIST) {
+            if (departmentId == null) {
+                // حساب سراسری: بدون فیلتر بخش
+                return createUser(username, rawPassword, role, doctorId);
+            }
+            User user = createUser(username, rawPassword, role, doctorId);
+            user.linkDepartment(findDepartment(departmentId));
+            return userRepository.saveAndFlush(user);
+        }
+        if (departmentId != null) {
+            throw new IllegalArgumentException("فقط حساب پذیرش می‌تواند به بخش وصل شود.");
+        }
+        return createUser(username, rawPassword, role, doctorId);
+    }
+
+    /** اتصال/جدا کردن حساب پذیرش از بخش (فقط RECEPTIONIST؛ null یعنی جدا کردن). */
+    @Transactional
+    public User assignDepartment(Long userId, Long departmentId) {
+        User user = getUserById(userId);
+        if (user.getRole() != UserRole.RECEPTIONIST) {
+            throw new IllegalArgumentException("فقط حساب پذیرش قابل اتصال به بخش است.");
+        }
+        if (departmentId == null) {
+            user.clearDepartment();
+        } else {
+            user.linkDepartment(findDepartment(departmentId));
+        }
+        return userRepository.saveAndFlush(user);
     }
 
     // ---------- read ----------
@@ -147,6 +185,9 @@ public class UserService {
             requireAnotherAdmin(user);
         }
         user.setRole(role);                       // clears the doctor profile unless DOCTOR
+        if (role != UserRole.RECEPTIONIST) {
+            user.clearDepartment();               // بخش فقط برای پذیرش معنی دارد
+        }
         if (role == UserRole.DOCTOR) {
             user.linkDoctorProfile(findActiveDoctor(doctorId));
         }
@@ -172,6 +213,14 @@ public class UserService {
     }
 
     // ---------- helpers ----------
+
+    private Department findDepartment(Long departmentId) {
+        if (departmentId == null) {
+            throw new IllegalArgumentException("departmentId must not be null");
+        }
+        return departmentRepository.findById(departmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Department", departmentId));
+    }
 
     /** The system must always keep at least one enabled admin. */
     private void requireAnotherAdmin(User admin) {

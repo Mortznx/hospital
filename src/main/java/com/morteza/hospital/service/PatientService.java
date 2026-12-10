@@ -5,6 +5,7 @@ import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.mapper.PatientMapper;
+import com.morteza.hospital.enums.AdmissionStatus;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -91,6 +92,21 @@ public class PatientService {
 
     public Page<Patient> getAllPatients(Pageable pageable) {
         return patientRepository.findAll(pageable);
+    }
+
+    /** بیماران «بخش» برای حساب پذیرش متصل به همان بخش (بستری فعلی + هر نوبت با پزشکان بخش). */
+    public Page<Patient> getWardPatients(Long departmentId, Pageable pageable) {
+        Ids.require(departmentId, "departmentId");
+        return patientRepository.findWardPatients(departmentId, AdmissionStatus.ADMITTED, pageable);
+    }
+
+    /** جست‌وجوی همان مجموعه‌ی بخش‌محور بر اساس نام/نام خانوادگی. */
+    public Page<Patient> searchWardPatients(Long departmentId, String query, Pageable pageable) {
+        Ids.require(departmentId, "departmentId");
+        if (query == null || query.isBlank()) {
+            throw new IllegalArgumentException("query must not be blank");
+        }
+        return patientRepository.searchWardPatients(departmentId, AdmissionStatus.ADMITTED, query.trim(), pageable);
     }
 
     // ---------- فعال/غیرفعال ----------

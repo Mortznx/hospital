@@ -9,6 +9,7 @@ import com.morteza.hospital.exception.BusinessRuleException;
 import com.morteza.hospital.mapper.DoctorMapper;
 import com.morteza.hospital.mapper.UserMapper;
 import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
@@ -39,13 +40,16 @@ public class UserController {
     private final UserService userService;
     private final UserMapper userMapper;
     private final DoctorMapper doctorMapper;
+    private final DepartmentService departmentService;
     private static final List<UserRole> NON_DOCTOR_ROLES =
             Arrays.stream(UserRole.values()).filter(r -> r != UserRole.DOCTOR).toList();
 
-    public UserController(UserService userService, UserMapper userMapper, DoctorMapper doctorMapper) {
+    public UserController(UserService userService, UserMapper userMapper, DoctorMapper doctorMapper,
+                           DepartmentService departmentService) {
         this.userService = userService;
         this.userMapper = userMapper;
         this.doctorMapper = doctorMapper;
+        this.departmentService = departmentService;
     }
 
     @InitBinder
@@ -67,6 +71,7 @@ public class UserController {
     public String showCreateForm(Model model) {
         model.addAttribute("userForm", CreateUserDTO.empty());
         model.addAttribute("roles", NON_DOCTOR_ROLES);
+        model.addAttribute("departments", departmentService.getAllDepartments());
         return "users/form";
     }
 
@@ -81,7 +86,8 @@ public class UserController {
         }
         if (!result.hasErrors()) {
             try {
-                User saved = userService.createUser(dto.username(), dto.password(), dto.role(), dto.doctorId());
+                User saved = userService.createUser(dto.username(), dto.password(), dto.role(),
+                        dto.doctorId(), dto.departmentId());
                 ra.addFlashAttribute("successMessage", "کاربر با موفقیت ساخته شد.");
                 return "redirect:/users/" + saved.getId();
             } catch (BusinessRuleException | IllegalArgumentException | IllegalStateException e) {
@@ -89,13 +95,16 @@ public class UserController {
             }
         }
         model.addAttribute("roles", NON_DOCTOR_ROLES);
+        model.addAttribute("departments", departmentService.getAllDepartments());
         return "users/form";
     }
 
     @GetMapping("/{id}")
     public String details(@PathVariable Long id, @AuthenticationPrincipal CustomUserDetails me, Model model) {
-        model.addAttribute("user", userMapper.toDto(userService.getUserById(id)));
+        var found = userMapper.toDto(userService.getUserById(id));
+        model.addAttribute("user", found);
         model.addAttribute("selfId", me.getId());
+        model.addAttribute("isReceptionist", found.role() == UserRole.RECEPTIONIST);
         populateOptions(model);
         return "users/details";
     }
@@ -104,6 +113,15 @@ public class UserController {
     public String changeRole(@PathVariable Long id, @RequestParam UserRole role,
                              @RequestParam(required = false) Long doctorId, RedirectAttributes ra) {
         return run(id, ra, "نقش کاربر تغییر کرد.", () -> userService.changeUserRole(id, role, doctorId));
+    }
+
+    @PostMapping("/{id}/department")
+    public String assignDepartment(@PathVariable Long id,
+                                   @RequestParam(required = false) Long departmentId,
+                                   RedirectAttributes ra) {
+        return run(id, ra,
+                departmentId == null ? "اتصال حساب به بخش حذف شد." : "بخش حساب به‌روزرسانی شد.",
+                () -> userService.assignDepartment(id, departmentId));
     }
 
     @PostMapping("/{id}/password")
@@ -141,5 +159,6 @@ public class UserController {
                 .map(doctorMapper::toDto).toList();
         model.addAttribute("roles", UserRole.values());
         model.addAttribute("doctors", doctors);
+        model.addAttribute("departments", departmentService.getAllDepartments());
     }
 }
