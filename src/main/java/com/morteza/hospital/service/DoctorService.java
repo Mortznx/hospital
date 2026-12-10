@@ -148,4 +148,4 @@ public class DoctorService {
         }
         return findActiveDepartment(requestedId);
     }
-}
+} 

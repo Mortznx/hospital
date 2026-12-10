@@ -2,6 +2,7 @@ package com.morteza.hospital.service;
 
 import com.morteza.hospital.dto.AppointmentRequestDTO;
 import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.entity.DoctorSchedule;
 import com.morteza.hospital.enums.AppointmentStatus;
 import com.morteza.hospital.entity.Doctor;
 import com.morteza.hospital.entity.Patient;
@@ -18,7 +19,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -52,14 +56,11 @@ public class AppointmentService {
         this.slotDuration = Duration.ofMinutes(slotMinutes);
     }
 
-    // ---------- ثبت نوبت ----------
-
     @Transactional
     public Appointment bookAppointment(AppointmentRequestDTO request) {
         if (request == null) {
             throw new IllegalArgumentException("request must not be null");
         }
-        // ترتیب قفل همیشه «بیمار، بعد پزشک» است تا Deadlock پیش نیاید
         Patient patient = lockPatient(request.patientId());
         Doctor doctor = lockDoctor(request.doctorId());
 
@@ -70,7 +71,6 @@ public class AppointmentService {
             throw new IllegalStateException("doctor is not active");
         }
 
-        // سازنده زمان (آینده بودن) و علت مراجعه را اعتبارسنجی می‌کند
         Appointment appointment = new Appointment(
                 patient, doctor, request.appointmentDateTime(), request.reason());
 
@@ -78,8 +78,6 @@ public class AppointmentService {
                 appointment.getAppointmentDateTime(), null);
         return appointmentRepository.save(appointment);
     }
-
-    // ---------- جست‌وجو ----------
 
     public Appointment getAppointmentById(Long id) {
         return appointmentRepository.findById(Ids.require(id, "id"))
@@ -104,8 +102,6 @@ public class AppointmentService {
         return appointmentRepository.findAll(pageable);
     }
 
-    // ---------- تغییر وضعیت ----------
-
     @Transactional
     public Appointment confirmAppointment(Long id) {
         Appointment appointment = getAppointmentById(id);
@@ -125,6 +121,42 @@ public class AppointmentService {
         Appointment appointment = getAppointmentById(id);
         appointment.complete();
         return appointment;
+    }
+
+    /**
+     * ثبت خودکار «عدم حضور بیمار» برای نوبت‌های امروزِ پزشک:
+     * فقط نوبت‌های CONFIRMED که زمانشان در شیفت امروز گذشته باشد و فقط پس از پایان شیفت.
+     * دلیل ثبت در cancellationReason ذخیره می‌شود.
+     * @return تعداد نوبت‌های ثبت‌شده
+     */
+    @Transactional
+    public int autoNoShowShiftAppointments(Long doctorId) {
+        Ids.require(doctorId, "doctorId");
+        LocalDate today = LocalDate.now();
+        List<DoctorSchedule> todays = doctorScheduleRepository.findByDoctorIdAndActiveTrue(doctorId).stream()
+                .filter(s -> !today.isBefore(s.getValidFrom())
+                        && (s.getValidUntil() == null || !today.isAfter(s.getValidUntil()))
+                        && s.getDayOfWeek() == today.getDayOfWeek())
+                .toList();
+        if (todays.isEmpty()) {
+            return 0;
+        }
+        LocalTime shiftStart = todays.stream().map(DoctorSchedule::getStartTime)
+                .min(Comparator.naturalOrder()).orElseThrow();
+        LocalTime shiftEnd = todays.stream().map(DoctorSchedule::getEndTime)
+                .max(Comparator.naturalOrder()).orElseThrow();
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(LocalDateTime.of(today, shiftEnd))) {
+            return 0;
+        }
+        LocalDateTime from = LocalDateTime.of(today, shiftStart);
+        LocalDateTime until = LocalDateTime.of(today, shiftEnd);
+        List<Appointment> missed = appointmentRepository.findByDoctorIdAndStatusInAndAppointmentDateTimeBetween(
+                doctorId, List.of(AppointmentStatus.CONFIRMED), from, until);
+        for (Appointment a : missed) {
+            a.markAsNoShow("ثبت خودکار هنگام خروج پزشک: بیمار بدون ویزیت");
+        }
+        return missed.size();
     }
 
     @Transactional
@@ -148,14 +180,10 @@ public class AppointmentService {
             throw new IllegalStateException("doctor is not active");
         }
 
-        // وضعیت و آینده بودن زمان را Entity بررسی می‌کند؛ اگر کنترل‌های بعدی خطا بدهند،
-        // استثنا تراکنش را rollback می‌کند و تغییر ذخیره نمی‌شود.
         appointment.reschedule(newDateTime);
         ensureSlotAvailable(patientId, doctor.getId(), appointment.getAppointmentDateTime(), id);
         return appointment;
     }
-
-    // ---------- دسترس‌پذیری ----------
 
     public boolean isDoctorAvailable(Long doctorId, LocalDateTime dateTime) {
         if (dateTime == null) {
@@ -167,8 +195,6 @@ public class AppointmentService {
                 && isWithinWorkingHours(doctorId, dateTime)
                 && !hasDoctorConflict(doctorId, dateTime, null);
     }
-
-    // ---------- کنترل‌های داخلی ----------
 
     private void ensureSlotAvailable(Long patientId, Long doctorId,
                                      LocalDateTime time, Long excludeAppointmentId) {
@@ -183,7 +209,6 @@ public class AppointmentService {
         }
     }
 
-    /** کل بازه‌ی نوبت (نه فقط شروع) باید داخل یک برنامه‌ی کاری فعال بیفتد. */
     private boolean isWithinWorkingHours(Long doctorId, LocalDateTime start) {
         LocalDateTime lastInstant = start.plus(slotDuration).minusNanos(1);
         return doctorScheduleRepository.findByDoctorIdAndActiveTrue(doctorId).stream()
@@ -204,7 +229,6 @@ public class AppointmentService {
                 time, excludeId);
     }
 
-    /** دو نوبت وقتی هم‌پوشانی دارند که فاصله‌ی شروعشان کمتر از مدت نوبت باشد. */
     private boolean anyOverlap(List<Appointment> candidates, LocalDateTime time, Long excludeId) {
         return candidates.stream()
                 .filter(a -> !a.getId().equals(excludeId))

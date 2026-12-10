@@ -11,8 +11,14 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity   // برای @PreAuthorize در Controllerها (لایه‌ی دوم)
+@EnableMethodSecurity
 public class SecurityConfig {
+
+    private final DoctorNoShowLogoutHandler doctorNoShowLogoutHandler;
+
+    public SecurityConfig(DoctorNoShowLogoutHandler doctorNoShowLogoutHandler) {
+        this.doctorNoShowLogoutHandler = doctorNoShowLogoutHandler;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -35,7 +41,7 @@ public class SecurityConfig {
                 .requestMatchers("/medical-records/**", "/prescriptions/**", "/medicines/**")
                     .hasAnyRole(admin, doctor)
 
-                // ثبت و تغییر بیمار فقط مدیر و پذیرش (قاعده‌ی دقیق‌تر قبل از قاعده‌ی عمومی)
+                // ثبت و تغییر بیمار فقط مدیر و پذیرش
                 .requestMatchers(HttpMethod.POST, "/patients/**").hasAnyRole(admin, receptionist)
 
                 // کادر بالینی و پذیرش
@@ -43,7 +49,6 @@ public class SecurityConfig {
                         "/beds/**", "/appointments/**", "/admissions/**")
                     .hasAnyRole(admin, receptionist, doctor)
 
-                // بقیه (داشبورد، پروفایل): ورود کافی است
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")
@@ -52,6 +57,7 @@ public class SecurityConfig {
                 .permitAll())
             .logout(logout -> logout
                 .logoutUrl("/logout")
+                .addLogoutHandler(doctorNoShowLogoutHandler)   // ثبت خودکار عدم حضور برای پزشک
                 .logoutSuccessUrl("/login?logout")
                 .invalidateHttpSession(true)
                 .deleteCookies("JSESSIONID")

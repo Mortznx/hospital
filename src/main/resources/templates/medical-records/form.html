@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('ثبت پرونده', ~{::main}, 'patients')}">
+      th:replace="~{fragments/layout :: layout('ثبت پرونده', ~{::main}, ${layoutSection})}">
 <body>
 <main>
 <h4 class="mb-3">ثبت پرونده‌ی پزشکی</h4>
@@ -38,7 +38,7 @@
         </div>
         <p class="text-muted small mt-3 mb-0">تاریخ مراجعه همین لحظه ثبت می‌شود.</p>
     </div>
-    <div th:replace="~{fragments/form :: actions(@{/patients})}"></div>
+    <div th:replace="~{fragments/form :: actions(${backUrl})}"></div>
 </form>
 </main>
 </body>

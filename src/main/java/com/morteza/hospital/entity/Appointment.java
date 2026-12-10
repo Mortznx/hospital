@@ -43,7 +43,6 @@ public class Appointment {
     @Column(name = "cancellation_reason", length = 500)
     private String cancellationReason;
 
-    /** الزامی برای JPA */
     protected Appointment() {
     }
 
@@ -59,8 +58,6 @@ public class Appointment {
         this.status = AppointmentStatus.PENDING;
         this.createdAt = LocalDateTime.now();
     }
-
-    // ---------- منطق دامنه (ماشین حالت) ----------
 
     public void confirm() {
         requireStatus(AppointmentStatus.PENDING);
@@ -83,12 +80,18 @@ public class Appointment {
         status = AppointmentStatus.NO_SHOW;
     }
 
+    /** ثبت عدم حضور به‌همراه دلیل (مثلاً ثبت خودکار هنگام خروج پزشک). */
+    public void markAsNoShow(String reason) {
+        markAsNoShow();
+        if (reason != null && !reason.isBlank()) {
+            this.cancellationReason = reason.trim();
+        }
+    }
+
     public void reschedule(LocalDateTime newDateTime) {
         requireStatus(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
         this.appointmentDateTime = requireFuture(newDateTime);
     }
-
-    // ---------- کمکی ----------
 
     private void requireStatus(AppointmentStatus... allowed) {
         if (!Arrays.asList(allowed).contains(status)) {
@@ -110,8 +113,6 @@ public class Appointment {
         }
         return value.trim();
     }
-
-    // ---------- Getter ----------
 
     public Long getId() { return id; }
     public Patient getPatient() { return patient; }

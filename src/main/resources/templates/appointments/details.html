@@ -17,7 +17,7 @@
         <dd class="col-sm-8"><span th:replace="~{fragments/ui :: datetime(${appointment.appointmentDateTime})}"></span></dd>
         <th:block th:replace="~{fragments/ui :: dl('علت مراجعه', ${appointment.reason})}"></th:block>
         <th:block th:if="${appointment.cancellationReason != null}"
-                  th:replace="~{fragments/ui :: dl('علت لغو', ${appointment.cancellationReason})}"></th:block>
+                  th:replace="~{fragments/ui :: dl(${appointment.status.name() == 'NO_SHOW' ? 'علت عدم حضور' : 'علت لغو'}, ${appointment.cancellationReason})}"></th:block>
         <dt class="col-sm-4">ثبت‌شده در</dt>
         <dd class="col-sm-8"><span th:replace="~{fragments/ui :: datetime(${appointment.createdAt})}"></span></dd>
     </dl></div></div></div>
@@ -49,5 +49,5 @@
     </div></div></div>
 </div>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d2d1dc0a6f72',t:'MTc5NjgyNzg0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d2d1dc0a6f72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
