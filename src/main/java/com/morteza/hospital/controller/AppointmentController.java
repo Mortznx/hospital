@@ -12,8 +12,6 @@ import com.morteza.hospital.service.AppointmentService;
 import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.security.CustomUserDetails;
-import com.morteza.hospital.enums.UserRole;
-import com.morteza.hospital.security.CustomUserDetails;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import jakarta.validation.Valid;
@@ -22,7 +20,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -35,7 +32,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -110,7 +106,8 @@ public class AppointmentController {
             PageRequest pageable = PageRequest.of(
                     Math.max(page, 0),
                     Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                    Sort.by(Sort.Direction.ASC, "appointmentDateTime"));            appointments = appointmentService.getAllAppointments(pageable).map(appointmentMapper::toDto);
+                    Sort.by(Sort.Direction.ASC, "appointmentDateTime"));            
+            appointments = appointmentService.getAllAppointments(pageable).map(appointmentMapper::toDto);
         }
         model.addAttribute("appointmentsPage", appointments);
         model.addAttribute("doctorId", doctorId);
@@ -265,7 +262,7 @@ public class AppointmentController {
     private Page<AppointmentDTO> toPage(List<Appointment> appointments) {
         return new PageImpl<>(appointments.stream()
                 .map(appointmentMapper::toDto)
-                .sorted(Comparator.comparing(AppointmentDTO::appointmentDateTime).reversed())
+                .sorted(Comparator.comparing(AppointmentDTO::appointmentDateTime))
                 .toList());
     }
 }

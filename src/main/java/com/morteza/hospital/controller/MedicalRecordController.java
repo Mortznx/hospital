@@ -48,7 +48,6 @@ public class MedicalRecordController {
     private final PrescriptionMapper prescriptionMapper;
     private final PatientMapper patientMapper;
     private final DoctorMapper doctorMapper;
-    
 
     public MedicalRecordController(MedicalRecordService medicalRecordService,
                                    PrescriptionService prescriptionService,
@@ -118,11 +117,12 @@ public class MedicalRecordController {
         model.addAttribute("recordForm",
                 new MedicalRecordDTO(patientId, effectiveDoctorId, appointmentId, null, null, null, null));
         model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
+        addVisitContext(model, appointmentId);
         populateCreateForm(model, patientId);
         return "medical-records/form";
     }
 
-        @PostMapping
+    @PostMapping
     @PreAuthorize(MEDICAL)
     public String createRecord(@Valid @ModelAttribute("recordForm") MedicalRecordDTO dto,
                                BindingResult result,
@@ -140,27 +140,26 @@ public class MedicalRecordController {
         }
         MedicalRecordDTO effective = new MedicalRecordDTO(dto.patientId(), effectiveDoctorId,
                 dto.appointmentId(), dto.symptoms(), dto.medicalHistory(), dto.diagnosis(), dto.doctorNotes());
+        boolean fromAppointment = effective.appointmentId() != null;
         if (!result.hasErrors()) {
             try {
                 MedicalRecord saved = medicalRecordService.createMedicalRecord(effective);
                 redirectAttributes.addFlashAttribute("successMessage", "پرونده‌ی پزشکی ثبت شد.");
-                return "redirect:/medical-records/" + saved.getId();
+                // نوبت‌محور (ویزیت) → برگشت به فهرست نوبت‌ها؛ وگرنه صفحه‌ی پرونده
+                return fromAppointment ? "redirect:/appointments" : "redirect:/medical-records/" + saved.getId();
             } catch (DuplicateResourceException | IllegalArgumentException | IllegalStateException e) {
                 // نوبت نامعتبر یا تکراری، بیمار یا پزشک غیرفعال، ناهماهنگی نوبت با بیمار/پزشک
                 result.reject("record.invalid", e.getMessage());
             }
         }
         model.addAttribute("lockedDoctorName", doctorDisplayName(effectiveDoctorId, me));
+        addVisitContext(model, effective.appointmentId());
         populateCreateForm(model, effective.patientId());
         return "medical-records/form";
     }
 
     // ---------- ویرایش (فرم در صفحه‌ی جزئیات) ----------
 
-    /**
-     * فقط علائم، تشخیص و توضیحات قابل ویرایش‌اند. فرم باید patientId و doctorId را به‌صورت hidden
-     * بفرستد (DTO آن‌ها را الزامی می‌داند)؛ در ویرایش نادیده گرفته می‌شوند.
-     */
     @PostMapping("/{id}")
     @PreAuthorize(MEDICAL)
     public String updateRecord(@PathVariable Long id,
@@ -191,7 +190,18 @@ public class MedicalRecordController {
                         .toList());
     }
 
-        private boolean isDoctor(CustomUserDetails me) {
+    /**
+     * اگر فرم از مسیر نوبت باز شده باشد، کل صفحه در کانتکست «نوبت‌ها» رندر می‌شود:
+     * تب فعالِ نوار = نوبت‌ها و مقصد دکمه‌ی «انصراف»/بازگشت = فهرست نوبت‌ها.
+     * وگرنه همان کانتکست «بیماران» باقی می‌ماند.
+     */
+    private void addVisitContext(Model model, Long appointmentId) {
+        boolean fromAppointment = appointmentId != null;
+        model.addAttribute("layoutSection", fromAppointment ? "appointments" : "patients");
+        model.addAttribute("backUrl", fromAppointment ? "/appointments" : "/patients");
+    }
+
+    private boolean isDoctor(CustomUserDetails me) {
         return me != null && me.getRole() == UserRole.DOCTOR;
     }
 
