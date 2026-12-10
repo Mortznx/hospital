@@ -37,8 +37,16 @@ public class SecurityConfig {
                 .requestMatchers("/payments/**", "/invoices/**", "/reports/**")
                     .hasAnyRole(admin, accountant)
 
-                // درمان: فقط مدیر و پزشک
-                .requestMatchers("/medical-records/**", "/prescriptions/**", "/medicines/**")
+                // پرونده‌ی پزشکی: مدیر/پزشک کامل؛ پذیرش فقط مشاهده و ویرایش پرونده (بدون ساخت/نسخه)
+                .requestMatchers("/medical-records/new").hasAnyRole(admin, doctor)
+                .requestMatchers(HttpMethod.GET, "/medical-records", "/medical-records/*")
+                    .hasAnyRole(admin, receptionist, doctor)
+                .requestMatchers(HttpMethod.POST, "/medical-records").hasAnyRole(admin, doctor)
+                .requestMatchers(HttpMethod.POST, "/medical-records/*")
+                    .hasAnyRole(admin, receptionist, doctor)
+
+                // نسخه و دارو: فقط مدیر و پزشک
+                .requestMatchers("/prescriptions/**", "/medicines/**", "/medical-records/**")
                     .hasAnyRole(admin, doctor)
 
                 // ثبت و تغییر بیمار فقط مدیر و پذیرش
