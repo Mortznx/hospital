@@ -4,22 +4,31 @@
 <body>
 <main>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="mb-0"><i class="bi bi-journal-medical me-2"></i>پرونده‌های
+    <h4 class="mb-0"><i class="bi bi-journal-medical me-2"></i>پرونده‌ها و گزارش‌های
         <a th:href="@{/patients/{id}(id=${patient.id})}" th:text="${patient.firstName + ' ' + patient.lastName}"></a></h4>
-    <a th:if="${me.doctor}" th:href="@{/medical-records/new(patientId=${patient.id})}" class="btn btn-primary">
-        <i class="bi bi-journal-plus me-1"></i>ثبت پرونده‌ی جدید</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a th:if="${me.frontDesk}" th:href="@{/ward-reports/new(patientId=${patient.id})}" class="btn btn-outline-primary">
+            <i class="bi bi-journal-plus me-1"></i>ثبت گزارش بخش</a>
+        <a th:if="${me.doctor}" th:href="@{/medical-records/new(patientId=${patient.id})}" class="btn btn-primary">
+            <i class="bi bi-journal-plus me-1"></i>ثبت پرونده‌ی جدید</a>
+    </div>
 </div>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>تاریخ مراجعه</th><th>پزشک</th><th>تشخیص</th><th></th></tr></thead>
+    <thead class="table-light"><tr><th>تاریخ</th><th>نوع</th><th>نویسنده / پزشک</th><th>خلاصه</th><th></th></tr></thead>
     <tbody>
-    <tr th:each="r : ${records}">
-        <td><span th:replace="~{fragments/ui :: datetime(${r.visitDate})}"></span></td>
-        <td th:text="${r.doctorName}">پزشک</td>
-        <td th:text="${r.diagnosis != null} ? ${#strings.abbreviate(r.diagnosis, 60)} : '—'">—</td>
-        <td class="text-end"><a th:href="@{/medical-records/{id}(id=${r.id})}" class="btn btn-sm btn-outline-primary">مشاهده</a></td>
+    <tr th:each="e : ${entries}">
+        <td><span th:replace="~{fragments/ui :: datetime(${e.date})}"></span></td>
+        <td>
+            <span class="badge" th:classappend="${e.type == 'WARD_REPORT'} ? 'text-bg-warning' : 'text-bg-primary'"
+                  th:text="${e.type == 'WARD_REPORT'} ? 'گزارش بخش' : 'پرونده'">نوع</span>
+        </td>
+        <td th:text="${e.actor}">—</td>
+        <td th:text="${e.summary != null ? #strings.abbreviate(e.summary, 60) : '—'}">—</td>
+        <td class="text-end"><a th:href="${e.type == 'WARD_REPORT'} ? @{/ward-reports/{id}(id=${e.id})} : @{/medical-records/{id}(id=${e.id})}"
+               class="btn btn-sm btn-outline-primary">مشاهده</a></td>
     </tr>
-    <th:block th:if="${#lists.isEmpty(records)}"><tr th:replace="~{fragments/ui :: empty(4, 'پرونده‌ای ثبت نشده است.')}"></tr></th:block>
+    <th:block th:if="${#lists.isEmpty(entries)}"><tr th:replace="~{fragments/ui :: empty(5, 'پرونده یا گزارشی ثبت نشده است.')}"></tr></th:block>
     </tbody>
 </table></div></div>
 </main>

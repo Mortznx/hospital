@@ -12,9 +12,8 @@ import com.morteza.hospital.service.DoctorService;
 import com.morteza.hospital.service.MedicalRecordService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.service.PrescriptionService;
-import com.morteza.hospital.service.MedicalRecordReportService;
-import com.morteza.hospital.dto.MedicalRecordReportForm;
-import com.morteza.hospital.exception.ResourceNotFoundException;
+import com.morteza.hospital.service.WardReportService;
+import com.morteza.hospital.dto.RecordListItem;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.security.CustomUserDetails;
 import jakarta.validation.Valid;
@@ -34,20 +33,22 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @Controller
 @RequestMapping("/medical-records")
 public class MedicalRecordController {
 
-    /** ثبت پرونده، ویرایش و همه‌ی عملیات نسخه: فقط مدیر و پزشک. */
+    /** ثبت پرونده و همه‌ی عملیات نسخه: فقط مدیر و پزشک. */
     private static final String MEDICAL = "hasAnyRole('ADMIN','DOCTOR')";
-    /** مشاهده‌ی پرونده و ثبت گزارش: مدیر، پذیرش و پزشک. */
+    /** مشاهده‌ی پرونده‌های پزشکی: مدیر، پذیرش و پزشک. */
     private static final String MEDICAL_CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
 
     private final MedicalRecordService medicalRecordService;
     private final PrescriptionService prescriptionService;
-    private final MedicalRecordReportService reportService;
+    private final WardReportService wardReportService;
     private final PatientService patientService;
     private final DoctorService doctorService;
     private final MedicalRecordMapper medicalRecordMapper;
@@ -57,7 +58,7 @@ public class MedicalRecordController {
 
     public MedicalRecordController(MedicalRecordService medicalRecordService,
                                    PrescriptionService prescriptionService,
-                                   MedicalRecordReportService reportService,
+                                   WardReportService wardReportService,
                                    PatientService patientService,
                                    DoctorService doctorService,
                                    MedicalRecordMapper medicalRecordMapper,
@@ -66,7 +67,7 @@ public class MedicalRecordController {
                                    DoctorMapper doctorMapper) {
         this.medicalRecordService = medicalRecordService;
         this.prescriptionService = prescriptionService;
-        this.reportService = reportService;
+        this.wardReportService = wardReportService;
         this.patientService = patientService;
         this.doctorService = doctorService;
         this.medicalRecordMapper = medicalRecordMapper;
@@ -86,9 +87,16 @@ public class MedicalRecordController {
     @PreAuthorize(MEDICAL_CLINICAL)
     public String listPatientRecords(@RequestParam Long patientId, Model model) {
         model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(patientId)));
-        model.addAttribute("records", medicalRecordService.getPatientMedicalHistory(patientId).stream()
+        List<RecordListItem> entries = new ArrayList<>();
+        medicalRecordService.getPatientMedicalHistory(patientId).stream()
                 .map(medicalRecordMapper::toResponse)
-                .toList());
+                .forEach(r -> entries.add(
+                        RecordListItem.record(r.id(), r.visitDate(), r.doctorName(), r.diagnosis())));
+        wardReportService.getByPatient(patientId)
+                .forEach(r -> entries.add(
+                        RecordListItem.wardReport(r.id(), r.reportDate(), r.authorUsername(), r.symptoms())));
+        entries.sort(Comparator.comparing(RecordListItem::date).reversed());
+        model.addAttribute("entries", entries);
         return "medical-records/list";
     }
 
@@ -137,6 +145,7 @@ public class MedicalRecordController {
                                Model model,
                                RedirectAttributes redirectAttributes,
                                @AuthenticationPrincipal CustomUserDetails me) {
+        // برای پزشک، پزشکِ پرونده همیشه همان حساب وارد‌شده است (نادیده گرفتن مقدار فرم)
         Long effectiveDoctorId = resolveDoctorId(me, dto.doctorId());
         if (!result.hasErrors() && effectiveDoctorId == null) {
             if (isDoctor(me)) {
@@ -152,8 +161,10 @@ public class MedicalRecordController {
             try {
                 MedicalRecord saved = medicalRecordService.createMedicalRecord(effective);
                 redirectAttributes.addFlashAttribute("successMessage", "پرونده‌ی پزشکی ثبت شد.");
+                // نوبت‌محور (ویزیت) → برگشت به فهرست نوبت‌ها؛ وگرنه صفحه‌ی پرونده
                 return fromAppointment ? "redirect:/appointments" : "redirect:/medical-records/" + saved.getId();
             } catch (DuplicateResourceException | IllegalArgumentException | IllegalStateException e) {
+                // نوبت نامعتبر یا تکراری، بیمار یا پزشک غیرفعال، ناهماهنگی نوبت با بیمار/پزشک
                 result.reject("record.invalid", e.getMessage());
             }
         }
@@ -185,29 +196,6 @@ public class MedicalRecordController {
         return "medical-records/details";
     }
 
-    // ---------- گزارش‌های بخش (فقط افزودن؛ بدون ویرایش/حذف) ----------
-
-    @PostMapping("/{id}/reports")
-    @PreAuthorize(MEDICAL_CLINICAL)
-    public String addReport(@PathVariable Long id,
-                            @Valid @ModelAttribute("reportForm") MedicalRecordReportForm form,
-                            BindingResult result,
-                            @AuthenticationPrincipal CustomUserDetails me,
-                            Model model,
-                            RedirectAttributes redirectAttributes) {
-        if (!result.hasErrors()) {
-            try {
-                reportService.addReport(id, me.getId(), form);
-                redirectAttributes.addFlashAttribute("successMessage", "گزارش ثبت شد.");
-                return "redirect:/medical-records/" + id;
-            } catch (IllegalArgumentException | ResourceNotFoundException e) {
-                result.reject("report.invalid", e.getMessage());
-            }
-        }
-        populateDetails(model, medicalRecordService.getMedicalRecordById(id));
-        return "medical-records/details";
-    }
-
     // ---------- کمکی ----------
 
     private void populateDetails(Model model, MedicalRecord medicalRecord) {
@@ -216,12 +204,13 @@ public class MedicalRecordController {
                 prescriptionService.getPrescriptionsByMedicalRecord(medicalRecord.getId()).stream()
                         .map(prescriptionMapper::toResponse)
                         .toList());
-        model.addAttribute("reports", reportService.getForRecord(medicalRecord.getId()));
-        if (!model.containsAttribute("reportForm")) {
-            model.addAttribute("reportForm", MedicalRecordReportForm.empty());
-        }
     }
 
+    /**
+     * اگر فرم از مسیر نوبت باز شده باشد، کل صفحه در کانتکست «نوبت‌ها» رندر می‌شود:
+     * تب فعالِ نوار = نوبت‌ها و مقصد دکمه‌ی «انصراف»/بازگشت = فهرست نوبت‌ها.
+     * وگرنه همان کانتکست «بیماران» باقی می‌ماند.
+     */
     private void addVisitContext(Model model, Long appointmentId) {
         boolean fromAppointment = appointmentId != null;
         model.addAttribute("layoutSection", fromAppointment ? "appointments" : "patients");
@@ -232,6 +221,7 @@ public class MedicalRecordController {
         return me != null && me.getRole() == UserRole.DOCTOR;
     }
 
+    /** برای نقش پزشک همیشه شناسه‌ی پزشکِ لینک‌شده به حساب برمی‌گردد؛ برای مدیر: همان مقدار درخواستی. */
     private Long resolveDoctorId(CustomUserDetails me, Long requested) {
         return isDoctor(me) ? me.getDoctorId() : requested;
     }
