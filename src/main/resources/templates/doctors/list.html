@@ -10,9 +10,6 @@
 <div class="alert alert-info py-2 mb-2" th:if="${scopeDepartmentName}">
     <i class="bi bi-building me-1"></i>نمایش پزشکان بخش «<span th:text="${scopeDepartmentName}"></span>»
 </div>
-<form th:if="${scopeDepartmentName == null}" th:action="@{/doctors}" method="get" class="card card-body mb-3">
-    
-</form>
 <form th:action="@{/doctors}" method="get" class="card card-body mb-3">
     <div class="input-group">
         <select name="departmentId" class="form-select">
