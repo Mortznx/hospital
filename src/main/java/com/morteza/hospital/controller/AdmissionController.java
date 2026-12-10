@@ -107,6 +107,16 @@ public class AdmissionController {
                     "برای بستری ابتدا بیمار را از فهرست انتخاب کنید.");
             return "redirect:/patients";
         }
+        Long activeAdmissionId = admissionService.getPatientAdmissions(patientId).stream()
+                .filter(a -> a.getStatus() == AdmissionStatus.ADMITTED)
+                .findFirst()
+                .map(Admission::getId)
+                .orElse(null);
+        if (activeAdmissionId != null) {
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "این بیمار هم‌اکنون بستری است؛ برای انتقال به تخت دیگر از فرم «انتقال به تخت دیگر» استفاده کنید.");
+            return "redirect:/admissions/" + activeAdmissionId;
+        }
         model.addAttribute("admission", new AdmissionDTO(patientId, null, null));
         populateForm(model, patientId);
         return "admissions/form";

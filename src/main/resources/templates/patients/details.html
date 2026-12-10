@@ -85,12 +85,12 @@
                     <a th:if="${me.frontDesk}" class="list-group-item list-group-item-action"
                        th:href="@{/appointments/new(patientId=${patient.id})}"><i class="bi bi-calendar-plus me-2"></i>ثبت نوبت</a>
                     <a th:if="${me.frontDesk}" class="list-group-item list-group-item-action"
-                       th:href="@{/admissions/new(patientId=${patient.id})}"><i class="bi bi-hospital me-2"></i>بستری کردن</a>
+                       th:href="@{/admissions/new(patientId=${patient.id})}"><i class="bi bi-hospital me-2"></i>بستری</a>
                     <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
                        th:href="@{/appointments(patientId=${patient.id})}"><i class="bi bi-calendar-check me-2"></i>نوبت‌های بیمار</a>
                     <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
                        th:href="@{/admissions(patientId=${patient.id})}"><i class="bi bi-clock-history me-2"></i>سابقه‌ی بستری</a>
-                    <a th:if="${me.admin or me.doctor}" class="list-group-item list-group-item-action"
+                    <a th:if="${me.clinical}" class="list-group-item list-group-item-action"
                        th:href="@{/medical-records(patientId=${patient.id})}"><i class="bi bi-journal-medical me-2"></i>پرونده‌های پزشکی</a>
                     <a th:if="${me.doctor}" class="list-group-item list-group-item-action"
                        th:href="@{/medical-records/new(patientId=${patient.id})}"><i class="bi bi-journal-plus me-2"></i>ثبت پرونده‌ی جدید</a>

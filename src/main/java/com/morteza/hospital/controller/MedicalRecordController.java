@@ -37,8 +37,10 @@ import java.util.List;
 @RequestMapping("/medical-records")
 public class MedicalRecordController {
 
-    /** پرونده‌ی پزشکی فقط برای مدیر و پزشک. */
+    /** ثبت پرونده و همه‌ی عملیات نسخه: فقط مدیر و پزشک. */
     private static final String MEDICAL = "hasAnyRole('ADMIN','DOCTOR')";
+    /** مشاهده و ویرایش پرونده‌ی پزشکی: مدیر، پذیرش و پزشک. */
+    private static final String MEDICAL_CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
 
     private final MedicalRecordService medicalRecordService;
     private final PrescriptionService prescriptionService;
@@ -75,7 +77,7 @@ public class MedicalRecordController {
     // ---------- فهرست و جزئیات ----------
 
     @GetMapping
-    @PreAuthorize(MEDICAL)
+    @PreAuthorize(MEDICAL_CLINICAL)
     public String listPatientRecords(@RequestParam Long patientId, Model model) {
         model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(patientId)));
         model.addAttribute("records", medicalRecordService.getPatientMedicalHistory(patientId).stream()
@@ -85,7 +87,7 @@ public class MedicalRecordController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize(MEDICAL)
+    @PreAuthorize(MEDICAL_CLINICAL)
     public String showRecordDetails(@PathVariable Long id, Model model) {
         MedicalRecord medicalRecord = medicalRecordService.getMedicalRecordById(id);
         model.addAttribute("recordForm", medicalRecordMapper.toForm(medicalRecord));
@@ -161,7 +163,7 @@ public class MedicalRecordController {
     // ---------- ویرایش (فرم در صفحه‌ی جزئیات) ----------
 
     @PostMapping("/{id}")
-    @PreAuthorize(MEDICAL)
+    @PreAuthorize(MEDICAL_CLINICAL)
     public String updateRecord(@PathVariable Long id,
                                @Valid @ModelAttribute("recordForm") MedicalRecordDTO dto,
                                BindingResult result,

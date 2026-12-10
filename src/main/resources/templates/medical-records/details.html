@@ -19,8 +19,8 @@
             <dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.medicalHistory} ?: '—'">—</dd>
         </dl></div></div>
 
-        <!-- only a doctor edits; the others see the text -->
-        <form th:if="${me.doctor}" th:action="@{/medical-records/{id}(id=${medicalRecord.id})}" th:object="${recordForm}"
+        <!-- کادر بالینی (مدیر/پذیرش/پزشک) می‌توانند پرونده را ویرایش کنند؛ نسخه فقط برای مدیر/پزشک -->
+        <form th:if="${me.clinical}" th:action="@{/medical-records/{id}(id=${medicalRecord.id})}" th:object="${recordForm}"
               method="post" class="card">
             <div class="card-header">علائم، تشخیص و توضیحات پزشک</div>
             <div class="card-body">
@@ -34,14 +34,14 @@
             </div>
             <div th:replace="~{fragments/form :: actions(@{/medical-records(patientId=${medicalRecord.patientId})})}"></div>
         </form>
-        <div th:unless="${me.doctor}" class="card"><div class="card-body"><dl class="row mb-0">
+        <div th:unless="${me.clinical}" class="card"><div class="card-body"><dl class="row mb-0">
             <dt class="col-sm-3">علائم</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.symptoms} ?: '—'">—</dd>
             <dt class="col-sm-3">تشخیص</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.diagnosis} ?: '—'">—</dd>
             <dt class="col-sm-3">توضیحات</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.doctorNotes} ?: '—'">—</dd>
         </dl></div></div>
     </div>
 
-    <div class="col-lg-5"><div class="card">
+    <div class="col-lg-5" th:if="${me.admin or me.doctor}"><div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>نسخه‌ها</span>
             <form th:if="${me.doctor}" th:action="@{/prescriptions}" method="post">
@@ -62,5 +62,5 @@
     </div></div>
 </div>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a674d56e8a9d6f72',t:'MTc5NjgyNzk0Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a674d56e8a9d6f72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
