@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش بخش', ~{::main}, 'patients')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-journal-text me-2"></i>گزارش #<span th:text="${report.id}">1</span></h4>
+    <a th:href="@{/medical-records(patientId=${report.patientId})}" class="btn btn-outline-secondary">بازگشت به پرونده‌ها</a>
+</div>
+<div class="card"><div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">بیمار</dt>
+    <dd class="col-sm-9"><a th:href="@{/patients/{id}(id=${report.patientId})}" th:text="${report.patientName}"></a></dd>
+    <dt class="col-sm-3">ثبت‌کننده</dt><dd class="col-sm-9" th:text="${report.authorUsername}"></dd>
+    <dt class="col-sm-3">تاریخ ثبت</dt>
+    <dd class="col-sm-9"><span th:replace="~{fragments/ui :: datetime(${report.reportDate})}"></span></dd>
+    <dt class="col-sm-3">علائم بیمار</dt>
+    <dd class="col-sm-9" style="white-space: pre-line" th:text="${report.symptoms}"></dd>
+    <dt class="col-sm-3">توضیحات</dt>
+    <dd class="col-sm-9" style="white-space: pre-line" th:text="${report.notes} ?: '—'">—</dd>
+</dl></div></div>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67dc0233af8145d',t:'MTc5NjkyMTQ0Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67dc0233af8145d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

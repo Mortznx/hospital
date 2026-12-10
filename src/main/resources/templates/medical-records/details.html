@@ -19,8 +19,8 @@
             <dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.medicalHistory} ?: '—'">—</dd>
         </dl></div></div>
 
-        <!-- کادر بالینی (مدیر/پذیرش/پزشک) می‌توانند پرونده را ویرایش کنند؛ نسخه فقط برای مدیر/پزشک -->
-        <form th:if="${me.clinical}" th:action="@{/medical-records/{id}(id=${medicalRecord.id})}" th:object="${recordForm}"
+        <!-- ویرایش پرونده فقط مدیر و پزشک؛ پذیرش فقط می‌خواند و گزارش ثبت می‌کند -->
+        <form th:if="${me.admin or me.doctor}" th:action="@{/medical-records/{id}(id=${medicalRecord.id})}" th:object="${recordForm}"
               method="post" class="card">
             <div class="card-header">علائم، تشخیص و توضیحات پزشک</div>
             <div class="card-body">
@@ -34,11 +34,36 @@
             </div>
             <div th:replace="~{fragments/form :: actions(@{/medical-records(patientId=${medicalRecord.patientId})})}"></div>
         </form>
-        <div th:unless="${me.clinical}" class="card"><div class="card-body"><dl class="row mb-0">
+        <div th:unless="${me.admin or me.doctor}" class="card"><div class="card-body"><dl class="row mb-0">
             <dt class="col-sm-3">علائم</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.symptoms} ?: '—'">—</dd>
             <dt class="col-sm-3">تشخیص</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.diagnosis} ?: '—'">—</dd>
             <dt class="col-sm-3">توضیحات</dt><dd class="col-sm-9" style="white-space: pre-line" th:text="${medicalRecord.doctorNotes} ?: '—'">—</dd>
         </dl></div></div>
+
+        <!-- گزارش‌های بخش: پذیرش/مدیر/پزشک اضافه می‌کنند؛ ویرایش/حذف ندارند -->
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-journal-text me-2"></i>گزارش‌های بخش </div>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item" th:each="r : ${reports}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                        <span class="fw-semibold"><i class="bi bi-person me-1"></i><span th:text="${r.authorUsername}">کاربر</span></span>
+                        <small class="text-muted"><span th:replace="~{fragments/ui :: datetime(${r.createdAt})}"></span></small>
+                    </div>
+                    <div style="white-space: pre-line"><strong>علائم بیمار:</strong> <span th:text="${r.symptoms}"></span></div>
+                    <div style="white-space: pre-line" th:if="${r.notes != null and !#strings.isEmpty(r.notes)}"><strong>توضیحات:</strong> <span th:text="${r.notes}"></span></div>
+                </div>
+                <div class="list-group-item text-muted" th:if="${#lists.isEmpty(reports)}">گزارشی ثبت نشده است.</div>
+            </div>
+            <form th:if="${me.clinical}" th:action="@{/medical-records/{id}/reports(id=${medicalRecord.id})}"
+                  th:object="${reportForm}" method="post" class="card-footer">
+                <div th:replace="~{fragments/form :: errors}"></div>
+                <div class="row g-2">
+                    <div th:replace="~{fragments/form :: textarea('علائم بیمار *', 'symptoms', 2)}"></div>
+                    <div th:replace="~{fragments/form :: textarea('توضیحات/شرح گزارش (اختیاری)', 'notes', 2)}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mt-2"><i class="bi bi-plus-lg me-1"></i>ثبت گزارش</button>
+            </form>
+        </div>
     </div>
 
     <div class="col-lg-5" th:if="${me.admin or me.doctor}"><div class="card">

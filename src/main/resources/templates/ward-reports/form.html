@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('ثبت گزارش بخش', ~{::main}, 'patients')}">
+<body>
+<main>
+<h4 class="mb-3">ثبت گزارش بخش</h4>
+<div class="card mb-3" th:if="${selectedPatient != null}"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+</div></div>
+<form th:action="@{/ward-reports}" th:object="${form}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <input type="hidden" th:field="*{patientId}">
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: textarea('علائم بیمار *', 'symptoms', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات', 'notes', 3)}"></div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">تاریخ ثبت گزارش همین لحظه ثبت می‌شود.</p>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/medical-records(patientId=${form.patientId})})}"></div>
+</form>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67dc304cc7b145d',t:'MTc5NjkyMTU2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67dc304cc7b145d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
