@@ -2,6 +2,7 @@ package com.morteza.hospital.service;
 
 import com.morteza.hospital.dto.AppointmentRequestDTO;
 import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.entity.DoctorSchedule;
 import com.morteza.hospital.enums.AppointmentStatus;
 import com.morteza.hospital.entity.Doctor;
 import com.morteza.hospital.entity.Patient;
@@ -23,6 +24,9 @@ import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Comparator;
 
 @Service
 @Transactional(readOnly = true)
@@ -130,6 +134,42 @@ public class AppointmentService {
             return appointmentRepository.findByPatientIdAndStatusIn(patientId, statuses, pageable);
         }
         return appointmentRepository.findByStatusIn(statuses, pageable);
+    }
+
+        /**
+     * ثبت خودکار «عدم حضور بیمار» برای نوبت‌های امروزِ پزشک:
+     * فقط نوبت‌های CONFIRMED که زمانشان در شیفت امروز گذشته باشد و فقط پس از پایان شیفت.
+     * دلیل ثبت در cancellationReason ذخیره می‌شود.
+     * @return تعداد نوبت‌های ثبت‌شده
+     */
+    @Transactional
+    public int autoNoShowShiftAppointments(Long doctorId) {
+        Ids.require(doctorId, "doctorId");
+        LocalDate today = LocalDate.now();
+        List<DoctorSchedule> todays = doctorScheduleRepository.findByDoctorIdAndActiveTrue(doctorId).stream()
+                .filter(s -> !today.isBefore(s.getValidFrom())
+                        && (s.getValidUntil() == null || !today.isAfter(s.getValidUntil()))
+                        && s.getDayOfWeek() == today.getDayOfWeek())
+                .toList();
+        if (todays.isEmpty()) {
+            return 0;
+        }
+        LocalTime shiftStart = todays.stream().map(DoctorSchedule::getStartTime)
+                .min(Comparator.naturalOrder()).orElseThrow();
+        LocalTime shiftEnd = todays.stream().map(DoctorSchedule::getEndTime)
+                .max(Comparator.naturalOrder()).orElseThrow();
+        LocalDateTime now = LocalDateTime.now();
+        if (now.isBefore(LocalDateTime.of(today, shiftEnd))) {
+            return 0;
+        }
+        LocalDateTime from = LocalDateTime.of(today, shiftStart);
+        LocalDateTime until = LocalDateTime.of(today, shiftEnd);
+        List<Appointment> missed = appointmentRepository.findByDoctorIdAndStatusInAndAppointmentDateTimeBetween(
+                doctorId, List.of(AppointmentStatus.CONFIRMED), from, until);
+        for (Appointment a : missed) {
+            a.markAsNoShow("ثبت خودکار هنگام خروج پزشک: بیمار بدون ویزیت");
+        }
+        return missed.size();
     }
 
     // ---------- تغییر وضعیت ----------
