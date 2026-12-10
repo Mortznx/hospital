@@ -25,6 +25,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByDoctorId(Long doctorId);
 
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findByStatusIn(Collection<AppointmentStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findByDoctorIdAndStatusIn(Long doctorId, Collection<AppointmentStatus> statuses, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    Page<Appointment> findByPatientIdAndStatusIn(Long patientId, Collection<AppointmentStatus> statuses, Pageable pageable);
+
     List<Appointment> findByAppointmentDateTimeBetween(LocalDateTime start, LocalDateTime end);
 
     // کنترل تداخل: نوبت‌های فعال پزشک یا بیمار در یک بازه

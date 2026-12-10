@@ -3,6 +3,7 @@ package com.morteza.hospital.controller;
 import com.morteza.hospital.dto.AppointmentDTO;
 import com.morteza.hospital.dto.AppointmentRequestDTO;
 import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.enums.AppointmentStatus;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.exception.AppointmentConflictException;
 import com.morteza.hospital.mapper.AppointmentMapper;
@@ -17,7 +18,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
@@ -33,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 
 @Controller
@@ -45,7 +44,12 @@ public class AppointmentController {
     /** ثبت، تأیید، لغو و جابه‌جایی نوبت */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
-    private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_SECTION_SIZE = 100;
+
+    private static final List<AppointmentStatus> UNVISITED_STATUSES = List.of(AppointmentStatus.CONFIRMED);
+    private static final List<AppointmentStatus> VISITED_STATUSES = List.of(AppointmentStatus.COMPLETED);
+    private static final List<AppointmentStatus> OTHER_STATUSES =
+            List.of(AppointmentStatus.PENDING, AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW);
 
     private final AppointmentService appointmentService;
     private final PatientService patientService;
@@ -79,7 +83,9 @@ public class AppointmentController {
     @PreAuthorize(STAFF)
     public String listAppointments(@RequestParam(required = false) Long doctorId,
                                    @RequestParam(required = false) Long patientId,
-                                   @RequestParam(defaultValue = "0") int page,
+                                   @RequestParam(defaultValue = "0") int unvisitedPage,
+                                   @RequestParam(defaultValue = "0") int visitedPage,
+                                   @RequestParam(defaultValue = "0") int otherPage,
                                    @RequestParam(defaultValue = "20") int size,
                                    @AuthenticationPrincipal CustomUserDetails me,
                                    Model model) {
@@ -87,7 +93,9 @@ public class AppointmentController {
         boolean doctorScope = me != null && me.getRole() == UserRole.DOCTOR;
         if (doctorScope) {
             if (me.getDoctorId() == null) {
-                model.addAttribute("appointmentsPage", new PageImpl<>(List.of()));
+                model.addAttribute("unvisitedPage", Page.empty());
+                model.addAttribute("visitedPage", Page.empty());
+                model.addAttribute("otherPage", Page.empty());
                 model.addAttribute("doctorId", null);
                 model.addAttribute("patientId", null);
                 model.addAttribute("doctorScope", true);
@@ -97,19 +105,23 @@ public class AppointmentController {
             doctorId = me.getDoctorId();
             patientId = null;
         }
-        Page<AppointmentDTO> appointments;
-        if (doctorId != null) {
-            appointments = toPage(appointmentService.getDoctorAppointments(doctorId));
-        } else if (patientId != null) {
-            appointments = toPage(appointmentService.getPatientAppointments(patientId));
-        } else {
-            PageRequest pageable = PageRequest.of(
-                    Math.max(page, 0),
-                    Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
-                    Sort.by(Sort.Direction.ASC, "appointmentDateTime"));            
-            appointments = appointmentService.getAllAppointments(pageable).map(appointmentMapper::toDto);
-        }
-        model.addAttribute("appointmentsPage", appointments);
+        Page<AppointmentDTO> unvisited = appointmentService
+                .searchAppointments(doctorId, patientId, UNVISITED_STATUSES,
+                        sectionPage(unvisitedPage, size))
+                .map(appointmentMapper::toDto);
+        Page<AppointmentDTO> visited = appointmentService
+                .searchAppointments(doctorId, patientId, VISITED_STATUSES,
+                        sectionPage(visitedPage, size))
+                .map(appointmentMapper::toDto);
+        Page<AppointmentDTO> other = doctorScope
+                ? Page.<AppointmentDTO>empty(sectionPage(otherPage, size))
+                : appointmentService
+                .searchAppointments(doctorId, patientId, OTHER_STATUSES,
+                        sectionPage(otherPage, size))
+                .map(appointmentMapper::toDto);
+        model.addAttribute("unvisitedPage", unvisited);
+        model.addAttribute("visitedPage", visited);
+        model.addAttribute("otherPage", other);
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("patientId", patientId);
         model.addAttribute("doctorScope", doctorScope);
@@ -249,6 +261,12 @@ public class AppointmentController {
         return "redirect:/appointments/" + id;
     }
 
+    private PageRequest sectionPage(int page, int size) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), MAX_SECTION_SIZE);
+        return PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.ASC, "appointmentDateTime"));
+    }
+
     private void populateCreateForm(Model model, Long patientId) {
         if (patientId != null) {
             model.addAttribute("selectedPatient",
@@ -259,10 +277,4 @@ public class AppointmentController {
                 .toList());
     }
 
-    private Page<AppointmentDTO> toPage(List<Appointment> appointments) {
-        return new PageImpl<>(appointments.stream()
-                .map(appointmentMapper::toDto)
-                .sorted(Comparator.comparing(AppointmentDTO::appointmentDateTime))
-                .toList());
-    }
 }
