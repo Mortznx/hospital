@@ -2,7 +2,6 @@ package com.morteza.hospital.controller;
 
 import com.morteza.hospital.dto.PrescriptionListItem;
 import com.morteza.hospital.dto.PrescriptionResponseDTO;
-import com.morteza.hospital.entity.Prescription;
 import com.morteza.hospital.exception.BusinessRuleException;
 import com.morteza.hospital.mapper.PrescriptionMapper;
 import com.morteza.hospital.security.CustomUserDetails;
