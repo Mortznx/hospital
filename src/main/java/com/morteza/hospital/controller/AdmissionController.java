@@ -71,11 +71,16 @@ public class AdmissionController {
     /** پیش‌فرض: بستری‌های فعال. با patientId: سابقه‌ی بستری همان بیمار. */
     @GetMapping
     @PreAuthorize(STAFF)
-    public String listAdmissions(@RequestParam(required = false) Long patientId, Model model) {
+    public String listAdmissions(@RequestParam(required = false) Long patientId,
+                                 @RequestParam(required = false) String from,
+                                 Model model) {
         List<Admission> admissions = (patientId != null)
                 ? admissionService.getPatientAdmissions(patientId)
                 : admissionService.getActiveAdmissions();
 
+        boolean fromPatients = "patients".equals(from) && patientId != null;
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         model.addAttribute("admissions", admissions.stream()
                 .map(admissionMapper::toResponse)
                 .sorted(Comparator.comparing(AdmissionResponseDTO::admissionDate).reversed())
@@ -86,9 +91,14 @@ public class AdmissionController {
 
     @GetMapping("/{id}")
     @PreAuthorize(STAFF)
-    public String showAdmissionDetails(@PathVariable Long id, Model model) {
+    public String showAdmissionDetails(@PathVariable Long id,
+                                       @RequestParam(required = false) String from,
+                                       Model model) {
         Admission admission = admissionService.getAdmissionById(id);
         model.addAttribute("admission", admissionMapper.toResponse(admission));
+        boolean fromPatients = "patients".equals(from);
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         if (admission.getStatus() == AdmissionStatus.ADMITTED) {
             model.addAttribute("availableBeds", availableBeds());   // برای فرم انتقال
         }
@@ -100,8 +110,10 @@ public class AdmissionController {
     @GetMapping("/new")
     @PreAuthorize(FRONT_DESK)
     public String showAdmissionForm(@RequestParam(required = false) Long patientId,
+                                    @RequestParam(required = false) String from,
                                     Model model,
                                     RedirectAttributes redirectAttributes) {
+        boolean fromPatients = "patients".equals(from);
         if (patientId == null) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "برای بستری ابتدا بیمار را از فهرست انتخاب کنید.");
@@ -115,9 +127,11 @@ public class AdmissionController {
         if (activeAdmissionId != null) {
             redirectAttributes.addFlashAttribute("successMessage",
                     "این بیمار هم‌اکنون بستری است؛ برای انتقال به تخت دیگر از فرم «انتقال به تخت دیگر» استفاده کنید.");
-            return "redirect:/admissions/" + activeAdmissionId;
+            return "redirect:/admissions/" + activeAdmissionId + (fromPatients ? "?from=patients" : "");
         }
         model.addAttribute("admission", new AdmissionDTO(patientId, null, null));
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         populateForm(model, patientId);
         return "admissions/form";
     }
@@ -127,12 +141,14 @@ public class AdmissionController {
     public String createAdmission(@Valid @ModelAttribute("admission") AdmissionDTO dto,
                                   BindingResult result,
                                   Model model,
+                                  @RequestParam(required = false) String from,
                                   RedirectAttributes redirectAttributes) {
+        boolean fromPatients = "patients".equals(from);
         if (!result.hasErrors()) {
             try {
                 Admission saved = admissionService.admitPatient(dto);
                 redirectAttributes.addFlashAttribute("successMessage", "بیمار بستری شد.");
-                return "redirect:/admissions/" + saved.getId();
+                return "redirect:/admissions/" + saved.getId() + (fromPatients ? "?from=patients" : "");
             } catch (IllegalArgumentException | IllegalStateException e) {
                 // بیمار غیرفعال یا قبلاً بستری، تخت پر یا در تعمیر
                 result.reject("admission.invalid", e.getMessage());
@@ -142,6 +158,8 @@ public class AdmissionController {
                         "این تخت هم‌زمان توسط درخواست دیگری گرفته شد. تخت دیگری انتخاب کنید.");
             }
         }
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         populateForm(model, dto.patientId());
         return "admissions/form";
     }
@@ -150,24 +168,27 @@ public class AdmissionController {
 
     @PostMapping("/{id}/discharge")
     @PreAuthorize(STAFF)
-    public String dischargePatient(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String dischargePatient(@PathVariable Long id,
+                                   @RequestParam(required = false) String from,
+                                   RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "بیمار ترخیص شد.",
-                () -> admissionService.dischargePatient(id));
+                () -> admissionService.dischargePatient(id), "patients".equals(from));
     }
 
     @PostMapping("/{id}/transfer")
     @PreAuthorize(STAFF)
     public String transferPatient(@PathVariable Long id,
                                   @RequestParam Long newBedId,
+                                  @RequestParam(required = false) String from,
                                   RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "بیمار به تخت جدید منتقل شد.",
-                () -> admissionService.transferPatient(id, newBedId));
+                () -> admissionService.transferPatient(id, newBedId), "patients".equals(from));
     }
 
     // ---------- کمکی ----------
 
     private String runAction(Long id, RedirectAttributes redirectAttributes,
-                             String successMessage, Runnable action) {
+                             String successMessage, Runnable action, boolean fromPatients) {
         try {
             action.run();
             redirectAttributes.addFlashAttribute("successMessage", successMessage);
@@ -177,7 +198,7 @@ public class AdmissionController {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "این اطلاعات هم‌زمان توسط کاربر دیگری تغییر کرد. دوباره تلاش کنید.");
         }
-        return "redirect:/admissions/" + id;
+        return "redirect:/admissions/" + id + (fromPatients ? "?from=patients" : "");
     }
 
     private void populateForm(Model model, Long patientId) {

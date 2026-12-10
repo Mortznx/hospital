@@ -87,6 +87,7 @@ public class AppointmentController {
     @PreAuthorize(STAFF)
     public String listAppointments(@RequestParam(required = false) Long doctorId,
                                    @RequestParam(required = false) Long patientId,
+                                   @RequestParam(required = false) String from,
                                    @RequestParam(defaultValue = "0") int unvisitedPage,
                                    @RequestParam(defaultValue = "0") int visitedPage,
                                    @RequestParam(defaultValue = "0") int otherPage,
@@ -108,6 +109,8 @@ public class AppointmentController {
                 model.addAttribute("doctorId", null);
                 model.addAttribute("patientId", null);
                 model.addAttribute("doctorScope", true);
+                model.addAttribute("from", null);
+                model.addAttribute("fromPatients", false);
                 model.addAttribute("errorMessage", "حساب شما به هیچ پزشکی متصل نیست.");
                 return "appointments/list";
             }
@@ -131,6 +134,17 @@ public class AppointmentController {
         model.addAttribute("unvisitedPage", unvisited);
         model.addAttribute("visitedPage", visited);
         model.addAttribute("otherPage", other);
+        boolean fromPatients = "patients".equals(from) && patientId != null;
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
+        if (patientId != null) {
+            try {
+                var filterPatient = patientService.getPatientById(patientId);
+                model.addAttribute("filterPatientName", filterPatient.getFirstName() + " " + filterPatient.getLastName());
+            } catch (Exception ignored) {
+                model.addAttribute("filterPatientName", null);
+            }
+        }
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("patientId", patientId);
         model.addAttribute("doctorScope", doctorScope);
@@ -144,6 +158,7 @@ public class AppointmentController {
         @GetMapping("/{id}")
     @PreAuthorize(STAFF)
     public String showAppointmentDetails(@PathVariable Long id,
+                                         @RequestParam(required = false) String from,
                                          @AuthenticationPrincipal CustomUserDetails me,
                                          Model model,
                                          RedirectAttributes redirectAttributes) {
@@ -152,6 +167,9 @@ public class AppointmentController {
             return forbidden;
         }
         model.addAttribute("appointment", appointmentMapper.toDto(appointmentService.getAppointmentById(id)));
+        boolean fromPatients = "patients".equals(from);
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         return "appointments/details";
     }
 
@@ -161,6 +179,7 @@ public class AppointmentController {
     @PreAuthorize(FRONT_DESK)
     public String showCreateAppointmentForm(@RequestParam(required = false) Long patientId,
                                             @RequestParam(required = false) Long doctorId,
+                                            @RequestParam(required = false) String from,
                                             Model model,
                                             RedirectAttributes redirectAttributes) {
         if (patientId == null) {
@@ -169,6 +188,8 @@ public class AppointmentController {
             return "redirect:/patients";
         }
         model.addAttribute("appointment", new AppointmentRequestDTO(patientId, doctorId, null, null));
+        model.addAttribute("from", "patients".equals(from) ? "patients" : null);
+        model.addAttribute("fromPatients", "patients".equals(from));
         populateCreateForm(model, patientId);
         return "appointments/form";
     }
@@ -178,17 +199,21 @@ public class AppointmentController {
     public String createAppointment(@Valid @ModelAttribute("appointment") AppointmentRequestDTO dto,
                                     BindingResult result,
                                     Model model,
+                                    @RequestParam(required = false) String from,
                                     RedirectAttributes redirectAttributes) {
+        boolean fromPatients = "patients".equals(from);
         if (!result.hasErrors()) {
             try {
                 Appointment saved = appointmentService.bookAppointment(dto);
                 redirectAttributes.addFlashAttribute("successMessage", "نوبت با موفقیت ثبت شد.");
-                return "redirect:/appointments/" + saved.getId();
+                return "redirect:/appointments/" + saved.getId() + (fromPatients ? "?from=patients" : "");
             } catch (AppointmentConflictException | IllegalArgumentException | IllegalStateException e) {
                 // تداخل زمانی، خارج از ساعات کاری، پزشک یا بیمار غیرفعال
                 result.reject("appointment.invalid", e.getMessage());
             }
         }
+        model.addAttribute("from", fromPatients ? "patients" : null);
+        model.addAttribute("fromPatients", fromPatients);
         populateCreateForm(model, dto.patientId());
         return "appointments/form";
     }
@@ -197,50 +222,60 @@ public class AppointmentController {
 
     @PostMapping("/{id}/confirm")
     @PreAuthorize(FRONT_DESK)
-    public String confirmAppointment(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String confirmAppointment(@PathVariable Long id,
+                                     @RequestParam(required = false) String from,
+                                     RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "نوبت تأیید شد.",
-                () -> appointmentService.confirmAppointment(id));
+                () -> appointmentService.confirmAppointment(id), "patients".equals(from));
     }
 
     @PostMapping("/{id}/cancel")
     @PreAuthorize(FRONT_DESK)
     public String cancelAppointment(@PathVariable Long id,
                                     @RequestParam String reason,
+                                    @RequestParam(required = false) String from,
                                     RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "نوبت لغو شد.",
-                () -> appointmentService.cancelAppointment(id, reason));
+                () -> appointmentService.cancelAppointment(id, reason), "patients".equals(from));
     }
 
     @PostMapping("/{id}/reschedule")
     @PreAuthorize(FRONT_DESK)
     public String rescheduleAppointment(@PathVariable Long id,
                                         @RequestParam LocalDateTime newDateTime,
+                                        @RequestParam(required = false) String from,
                                         RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "زمان نوبت تغییر کرد.",
-                () -> appointmentService.rescheduleAppointment(id, newDateTime));
+                () -> appointmentService.rescheduleAppointment(id, newDateTime), "patients".equals(from));
     }
 
     /** اضافه‌ی من: سرویس این دو را دارد و بدون آن‌ها هیچ نوبتی تکمیل یا «عدم مراجعه» نمی‌شد. */
     @PostMapping("/{id}/complete")
     @PreAuthorize(STAFF)
-    public String completeAppointment(@PathVariable Long id, RedirectAttributes redirectAttributes,@AuthenticationPrincipal CustomUserDetails me) {
+    public String completeAppointment(@PathVariable Long id,
+                                      @RequestParam(required = false) String from,
+                                      RedirectAttributes redirectAttributes,
+                                      @AuthenticationPrincipal CustomUserDetails me) {
         String forbidden = forbidIfNotOwnAppointment(id, me, redirectAttributes);
         if (forbidden != null) {
             return forbidden;
         }
         return runAction(id, redirectAttributes, "ملاقات تکمیل شد.",
-                () -> appointmentService.completeAppointment(id));
+                () -> appointmentService.completeAppointment(id), "patients".equals(from));
     }
 
     @PostMapping("/{id}/no-show")
     @PreAuthorize(STAFF)
-    public String markAsNoShow(@PathVariable Long id, RedirectAttributes redirectAttributes,@AuthenticationPrincipal CustomUserDetails me) {
+    public String markAsNoShow(@PathVariable Long id,
+                               @RequestParam(required = false) String from,
+                               RedirectAttributes redirectAttributes,
+                               @AuthenticationPrincipal CustomUserDetails me) {
         String forbidden = forbidIfNotOwnAppointment(id, me, redirectAttributes);
         if (forbidden != null) {
             return forbidden;
         }
         return runAction(id, redirectAttributes, "عدم مراجعه‌ی بیمار ثبت شد.",
-                () -> appointmentService.markAsNoShow(id));
+                () -> appointmentService.markAsNoShow(id), "patients".equals(from));
     }
 
     // ---------- کمکی ----------
@@ -264,14 +299,14 @@ public class AppointmentController {
 
     /** الگوی مشترک: اجرای عملیات، پیام موفقیت یا خطا، و بازگشت به صفحه‌ی جزئیات (DRY). */
     private String runAction(Long id, RedirectAttributes redirectAttributes,
-                             String successMessage, Runnable action) {
+                             String successMessage, Runnable action, boolean fromPatients) {
         try {
             action.run();
             redirectAttributes.addFlashAttribute("successMessage", successMessage);
         } catch (AppointmentConflictException | IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
-        return "redirect:/appointments/" + id;
+        return "redirect:/appointments/" + id + (fromPatients ? "?from=patients" : "");
     }
 
     private PageRequest sectionPage(int page, int size) {

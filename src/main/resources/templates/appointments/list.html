@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('نوبت ها', ~{::main}, 'appointments')}">
+      th:replace="~{fragments/layout :: layout('نوبت ها', ~{::main}, ${fromPatients ? 'patients' : 'appointments'})}">
 <body>
 <main>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -8,6 +8,12 @@
     <div class="d-flex flex-wrap align-items-center gap-2">
         <span th:if="${doctorScope}" class="badge text-bg-info">فقط نوبت‌های شما</span>
         <span th:if="${scopeDepartmentName}" class="badge text-bg-primary">بخش: <span th:text="${scopeDepartmentName}"></span></span>
+        <span th:if="${filterPatientName != null}" class="badge text-bg-info">
+            <i class="bi bi-funnel me-1"></i>نوبت‌های بیمار:
+            <a class="text-white text-decoration-underline" th:href="@{/patients/{id}(id=${patientId})}" th:text="${filterPatientName}">نام بیمار</a>
+        </span>
+        <span th:if="${fromPatients and patientId != null}">
+            <a th:href="@{/patients/{id}(id=${patientId})}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-person me-1"></i>بازگشت به بیمار</a></span>
         <span th:if="${!doctorScope and (doctorId != null or patientId != null)}">
             <a th:href="@{/appointments}" class="btn btn-sm btn-outline-secondary">حذف فیلتر</a></span>
         <span class="text-muted small" th:if="${!doctorScope and doctorId == null and patientId == null}">ثبت نوبت از صفحه‌ی بیمار انجام می‌شود.</span>
@@ -32,7 +38,7 @@
         </td>
         <td th:text="${a.reason}">علت</td>
         <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
-        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id}, from=${from})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
     </tr>
     <tr th:if="${unvisitedPage.empty}"><td colspan="6" class="text-center text-muted py-4">نوبت ویزیت‌نشده‌ای وجود ندارد.</td></tr>
     </tbody>
@@ -41,12 +47,12 @@
     <div class="card-body pt-2" th:if="${unvisitedPage.totalPages > 1}">
         <nav><ul class="pagination mb-0">
             <li class="page-item" th:classappend="${unvisitedPage.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number - 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">قبلی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number - 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">قبلی</a></li>
             <li class="page-item" th:each="i : ${#numbers.sequence(0, unvisitedPage.totalPages - 1)}"
                 th:classappend="${i == unvisitedPage.number} ? 'active'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${i}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${i}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
             <li class="page-item" th:classappend="${unvisitedPage.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number + 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">بعدی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number + 1}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number})}">بعدی</a></li>
         </ul></nav>
     </div>
 </div>
@@ -69,7 +75,7 @@
         </td>
         <td th:text="${a.reason}">علت</td>
         <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
-        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id}, from=${from})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
     </tr>
     <tr th:if="${visitedPage.empty}"><td colspan="6" class="text-center text-muted py-4">نوبت ویزیت‌شده‌ای وجود ندارد.</td></tr>
     </tbody>
@@ -78,12 +84,12 @@
     <div class="card-body pt-2" th:if="${visitedPage.totalPages > 1}">
         <nav><ul class="pagination mb-0">
             <li class="page-item" th:classappend="${visitedPage.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number - 1}, otherPage=${otherPage.number})}">قبلی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number - 1}, otherPage=${otherPage.number})}">قبلی</a></li>
             <li class="page-item" th:each="i : ${#numbers.sequence(0, visitedPage.totalPages - 1)}"
                 th:classappend="${i == visitedPage.number} ? 'active'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${i}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${i}, otherPage=${otherPage.number})}" th:text="${i + 1}">1</a></li>
             <li class="page-item" th:classappend="${visitedPage.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number + 1}, otherPage=${otherPage.number})}">بعدی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number + 1}, otherPage=${otherPage.number})}">بعدی</a></li>
         </ul></nav>
     </div>
 </div>
@@ -106,7 +112,7 @@
         </td>
         <td th:text="${a.reason}">علت</td>
         <td><span th:replace="~{fragments/ui :: status('appointmentStatus', ${a.status})}"></span></td>
-        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+        <td class="text-end"><a th:href="@{/appointments/{id}(id=${a.id}, from=${from})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
     </tr>
     <tr th:if="${otherPage.empty}"><td colspan="6" class="text-center text-muted py-4">مورد دیگری برای نمایش وجود ندارد.</td></tr>
     </tbody>
@@ -115,12 +121,12 @@
     <div class="card-body pt-2" th:if="${otherPage.totalPages > 1}">
         <nav><ul class="pagination mb-0">
             <li class="page-item" th:classappend="${otherPage.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number - 1})}">قبلی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number - 1})}">قبلی</a></li>
             <li class="page-item" th:each="i : ${#numbers.sequence(0, otherPage.totalPages - 1)}"
                 th:classappend="${i == otherPage.number} ? 'active'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${i})}" th:text="${i + 1}">1</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${i})}" th:text="${i + 1}">1</a></li>
             <li class="page-item" th:classappend="${otherPage.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number + 1})}">بعدی</a></li>
+                <a class="page-link" th:href="@{/appointments(doctorId=${doctorId}, patientId=${patientId}, from=${from}, unvisitedPage=${unvisitedPage.number}, visitedPage=${visitedPage.number}, otherPage=${otherPage.number + 1})}">بعدی</a></li>
         </ul></nav>
     </div>
 </div>

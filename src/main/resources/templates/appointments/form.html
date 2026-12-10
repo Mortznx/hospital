@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('ثبت نوبت', ~{::main}, 'appointments')}">
+      th:replace="~{fragments/layout :: layout('ثبت نوبت', ~{::main}, ${fromPatients ? 'patients' : 'appointments'})}">
 <body>
 <main>
 <h4 class="mb-3">ثبت نوبت جدید</h4>
@@ -12,6 +12,7 @@
     <div class="card-body">
         <div th:replace="~{fragments/form :: errors}"></div>
         <input type="hidden" th:field="*{patientId}">
+        <input type="hidden" name="from" th:value="${fromPatients} ? 'patients' : ''">
         <div class="row g-3">
             <div class="col-md-6">
                 <label class="form-label" for="doctorId">پزشک</label>
@@ -27,7 +28,7 @@
         </div>
         <p class="text-muted small mt-3 mb-0">زمان باید داخل ساعت کاری پزشک و بدون تداخل با نوبت‌های دیگر پزشک یا بیمار باشد.</p>
     </div>
-    <div th:replace="~{fragments/form :: actions(@{/appointments})}"></div>
+    <div th:replace="~{fragments/form :: actions(@{/patients/{id}(id=${appointment.patientId})})}"></div>
 </form>
 </main>
 </body>
