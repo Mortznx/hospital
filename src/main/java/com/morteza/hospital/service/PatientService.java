@@ -8,7 +8,6 @@ import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.enums.AdmissionStatus;
 import com.morteza.hospital.repository.AdmissionRepository;
-import com.morteza.hospital.repository.AppointmentRepository;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -27,16 +26,13 @@ public class PatientService {
     private final PatientRepository patientRepository;
     private final PatientMapper patientMapper;
     private final AdmissionRepository admissionRepository;
-    private final AppointmentRepository appointmentRepository;
 
     public PatientService(PatientRepository patientRepository,
                           PatientMapper patientMapper,
-                          AdmissionRepository admissionRepository,
-                          AppointmentRepository appointmentRepository) {
+                          AdmissionRepository admissionRepository) {
         this.patientRepository = patientRepository;
         this.patientMapper = patientMapper;
         this.admissionRepository = admissionRepository;
-        this.appointmentRepository = appointmentRepository;
     }
 
     // ---------- ثبت و ویرایش ----------
@@ -143,24 +139,23 @@ public class PatientService {
     // ---------- فعال/غیرفعال ----------
 
     /**
-     * «پایان مراجعه»: اگر بیمار نه بستریِ فعال دارد و نه نوبتِ آینده، پرونده غیرفعال می‌شود
-     * تا از شمارش «بیماران فعال» و از مسیرهای درمانی بیرون برود (سابقه‌اش می‌ماند).
+     * «پایان مراجعه»: پرونده‌ی بیمار بعد از ترخیص <b>غیرفعال</b> می‌شود تا از شمارش
+     * «بیماران فعال» و از فهرست‌های فعال بیرون برود (سابقه، صورت‌حساب‌ها و پرداخت‌هایش می‌مانند).
      * <p>
-     * این متد از **هر دو** مسیر ترخیص صدا زده می‌شود: ترخیص از صفحه‌ی صورت‌حساب
-     * (`InvoiceService.dischargePatient`) و ترخیص از صفحه‌ی بستری
-     * (`AdmissionService.dischargePatient`). قبلاً فقط مسیر اول این کار را می‌کرد و
-     * ترخیص از صفحه‌ی بستری، بیمار را «فعال» باقی می‌گذاشت.
+     * تنها استثنا: اگر هنوز <b>بستریِ فعال</b> دیگری داشته باشد (داده‌ی تکراری) فعال می‌ماند؛
+     * نوبتِ آینده مانع غیرفعال‌شدن نیست (نوبت‌های موجود با پرونده‌ی غیرفعال هم قابل
+     * تأیید/انجام‌اند؛ فقط ثبت نوبتِ تازه نیاز به فعال‌کردن پرونده دارد).
+     * <p>
+     * این متد از **هر دو** مسیر ترخیص صدا زده می‌شود: صفحه‌ی صورت‌حساب
+     * (`InvoiceService.dischargePatient`) و صفحه‌ی بستری (`AdmissionService.dischargePatient`).
      */
     @Transactional
     public void deactivateIfOutOfCare(Long patientId) {
         Patient patient = getPatientById(Ids.require(patientId, "patientId"));
-        boolean stillInCare = admissionRepository.existsByPatientIdAndStatus(
-                        patient.getId(), AdmissionStatus.ADMITTED)
-                || appointmentRepository.existsUpcomingForPatient(
-                        patient.getId(), LocalDateTime.now());
-        if (!stillInCare) {
-            patient.deactivate();
+        if (admissionRepository.existsByPatientIdAndStatus(patient.getId(), AdmissionStatus.ADMITTED)) {
+            return;   // هنوز بستریِ فعال دارد (فقط در داده‌ی تکراری ممکن است)
         }
+        patient.deactivate();
     }
 
     @Transactional
