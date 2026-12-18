@@ -14,8 +14,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -27,12 +27,14 @@ import java.util.List;
  * صورت‌حساب بیمار. مبلغ کل/پرداخت‌شده/باقی‌مانده ذخیره نمی‌شوند،
  * از اقلام و پرداخت‌ها محاسبه می‌شوند.
  * <p>
- * یک بیمار فقط یک صورت‌حساب دارد (ایندکس یکتای patient_id)؛ اقلام بعدی
- * همیشه به همین ردیف اضافه می‌شوند و صورت‌حساب دومی ساخته نمی‌شود.
+ * هر بیمار در هر «مراجعه» یک صورت‌حساب باز دارد: تا وقتی صورت‌حساب تسویه/لغو نشده،
+ * اقلام بعدی به همان ردیف اضافه می‌شوند. بعد از تسویه (PAID) و ترخیص، مراجعه‌ی
+ * بعدی صورت‌حساب تازه می‌سازد و تاریخچه‌ی قبلی دست‌نخورده می‌ماند.
+ * «یک باز در هر لحظه» را InvoiceService با قفل ردیف بیمار تضمین می‌کند.
  */
 @Entity
 @Table(name = "invoices",
-       uniqueConstraints = @UniqueConstraint(name = "uk_invoices_patient", columnNames = "patient_id"))
+       indexes = @Index(name = "idx_invoices_patient", columnList = "patient_id"))
 public class Invoice {
 
     @Id

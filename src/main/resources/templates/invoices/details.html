@@ -12,13 +12,25 @@
         <a th:if="${invoice.payable}" th:href="@{/payments/new(invoiceId=${invoice.id})}" class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>پرداخت</a>
         <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' and !#lists.isEmpty(invoice.items)}, @{/invoices/{id}/issue(id=${invoice.id})}, 'bi-send-check', 'صدور صورت‌حساب', 'btn-primary', 'بعد از صدور، اقلام قابل ویرایش نیستند. ادامه می‌دهید؟')}"></form>
         <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' or invoice.status.name() == 'ISSUED'}, @{/invoices/{id}/cancel(id=${invoice.id})}, 'bi-x-circle', 'لغو', 'btn-outline-danger', 'صورت‌حساب لغو شود؟')}"></form>
+        <!-- ترخیص فقط بعد از تسویه‌ی کامل فعال می‌شود -->
+        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'PAID'}, @{/invoices/{id}/discharge(id=${invoice.id})}, 'bi-box-arrow-right', 'ترخیص بیمار', 'btn-success', 'بیمار ترخیص شود؟ تخت آزاد می‌شود و از فهرست بستری بخش خارج می‌شود.')}"></form>
     </div>
 </div>
 <p>بیمار: <a th:href="@{/patients/{id}(id=${invoice.patientId})}" th:text="${invoice.patientName}"></a>
    <span class="text-muted ms-3">تاریخ: <span th:replace="~{fragments/ui :: day(${invoice.issueDate})}"></span></span></p>
 
+<div class="alert alert-success py-2 no-print" th:if="${invoice.status.name() == 'PAID'}">
+    <i class="bi bi-check2-circle me-1"></i>
+    این صورت‌حساب تسویه شده است. اگر بیمار بستری است، با دکمه‌ی «ترخیص بیمار» ترخیصش کن؛
+    صورت‌حساب پرداخت‌شده در فهرست صورت‌حساب‌ها باقی می‌ماند.
+</div>
+<div class="alert alert-light border py-2 no-print"
+     th:if="${invoice.status.name() != 'PAID' and invoice.status.name() != 'CANCELLED'}">
+    <i class="bi bi-info-circle me-1"></i>
+    گزینه‌ی «ترخیص بیمار» بعد از پرداخت کامل صورت‌حساب فعال می‌شود.
+</div>
 <div class="alert alert-info py-2 no-print"
-     th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED'}">
+     th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED' and invoice.status.name() != 'PAID'}">
     <i class="bi bi-info-circle me-1"></i>
     این بیمار یک صورت‌حساب دارد و همین صورت‌حساب صادر شده است؛ هر قلم جدید به همین اضافه می‌شود
     و مبلغ کل و باقی‌مانده دوباره محاسبه می‌شود.

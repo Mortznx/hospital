@@ -4,17 +4,21 @@ import com.morteza.hospital.dto.InvoiceItemDTO;
 import com.morteza.hospital.dto.PatientInvoiceResult;
 import com.morteza.hospital.entity.Invoice;
 import com.morteza.hospital.entity.InvoiceItem;
+import com.morteza.hospital.enums.AdmissionStatus;
 import com.morteza.hospital.enums.InvoiceStatus;
+import com.morteza.hospital.entity.Admission;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.ResourceNotFoundException;
+import com.morteza.hospital.repository.AdmissionRepository;
 import com.morteza.hospital.repository.InvoiceRepository;
 import com.morteza.hospital.repository.PatientRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,45 +26,80 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class InvoiceService {
 
+    /** وضعیت‌هایی که «صورت‌حسابِ باز» حساب می‌شوند؛ در هر لحظه فقط یکی از این‌ها برای هر بیمار. */
+    private static final Collection<InvoiceStatus> OPEN_STATUSES =
+            List.of(InvoiceStatus.DRAFT, InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID);
+
     private final InvoiceRepository invoiceRepository;
     private final PatientRepository patientRepository;
+    private final AdmissionRepository admissionRepository;
 
-    public InvoiceService(InvoiceRepository invoiceRepository, PatientRepository patientRepository) {
+    public InvoiceService(InvoiceRepository invoiceRepository,
+                          PatientRepository patientRepository,
+                          AdmissionRepository admissionRepository) {
         this.invoiceRepository = invoiceRepository;
         this.patientRepository = patientRepository;
+        this.admissionRepository = admissionRepository;
     }
 
     /**
-     * صورت‌حساب بیمار را باز می‌کند: برای هر بیمار فقط یک صورت‌حساب وجود دارد،
-     * بنابراین اگر صورت‌حساب داشته باشد همان برگردانده می‌شود و ردیف دومی ساخته نمی‌شود.
-     * صورت‌حساب لغوشده (که طبق قانون پرداختی ندارد) به پیش‌نویس بازگشایی می‌شود تا
-     * اقلام بعدی روی همان ردیف ثبت شوند.
-     * <p>
-     * ردیف بیمار با قفل بدبینانه خوانده می‌شود تا دو درخواست هم‌زمان دو صورت‌حساب نسازند؛
-     * ایندکس یکتای patient_id هم لایه‌ی دوم محافظت است.
+     * صورت‌حساب بیمار را برای «مراجعه‌ی جاری» باز می‌کند:
+     * <ol>
+     *   <li>اگر صورت‌حسابِ <b>باز</b> دارد (DRAFT/ISSUED/PARTIALLY_PAID) همان برگردانده می‌شود؛</li>
+     *   <li>وگرنه اگر آخرین صورت‌حسابش <b>لغوشده و بدون پرداخت</b> است، همان بازگشایی می‌شود؛</li>
+     *   <li>وگرنه (تسویه‌شده یا لغوشده‌ی دارای پرداخت) یک صورت‌حساب <b>تازه</b> ساخته می‌شود و
+     *       تاریخچه‌ی قبلی دست‌نخورده می‌ماند.</li>
+     * </ol>
+     * ردیف بیمار با قفل بدبینانه خوانده می‌شود تا دو درخواست هم‌زمان دو صورت‌حساب باز نسازند.
      */
     @Transactional
     public PatientInvoiceResult openPatientInvoice(Long patientId) {
         Patient patient = patientRepository.findWithLockById(Ids.require(patientId, "patientId"))
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", patientId));
-        Optional<Invoice> existing = invoiceRepository.findFirstByPatientIdOrderByIdAsc(patient.getId());
-        if (existing.isEmpty()) {
-            try {
-                return new PatientInvoiceResult(invoiceRepository.saveAndFlush(new Invoice(patient)), true, false);
-            } catch (DataIntegrityViolationException e) {
-                // درخواست هم‌زمان دیگری همان لحظه صورت‌حساب را ساخته است
-                Invoice raced = invoiceRepository.findFirstByPatientIdOrderByIdAsc(patient.getId())
-                        .orElseThrow(() -> e);
-                return new PatientInvoiceResult(raced, false, false);
-            }
+
+        Optional<Invoice> open = invoiceRepository
+                .findFirstByPatientIdAndStatusInOrderByIdDesc(patient.getId(), OPEN_STATUSES);
+        if (open.isPresent()) {
+            return new PatientInvoiceResult(open.get(), false, false);
         }
-        Invoice invoice = existing.get();
-        boolean reopened = false;
-        if (invoice.getStatus() == InvoiceStatus.CANCELLED) {
-            invoice.reopen();
-            reopened = true;
+
+        Optional<Invoice> latest = invoiceRepository.findFirstByPatientIdOrderByIdDesc(patient.getId());
+        if (latest.isPresent()
+                && latest.get().getStatus() == InvoiceStatus.CANCELLED
+                && latest.get().getPayments().isEmpty()) {
+            latest.get().reopen();   // لغوشده‌ی بی‌پرداخت: همان ردیف به پیش‌نویس برمی‌گردد
+            return new PatientInvoiceResult(latest.get(), false, true);
         }
-        return new PatientInvoiceResult(invoice, false, reopened);
+        return new PatientInvoiceResult(invoiceRepository.saveAndFlush(new Invoice(patient)), true, false);
+    }
+
+    /**
+     * ترخیص بیمارِ این صورت‌حساب: فقط وقتی صورت‌حساب کاملاً تسویه شده باشد.
+     * پس از ترخیص، بستری فعال پایان می‌یابد و تخت آزاد می‌شود؛ بنابراین بیمار از فهرست
+     * بیماران بستریِ بخش بیرون می‌رود، ولی صورت‌حساب (و کل تاریخچه) باقی می‌ماند.
+     * <p>
+     * اگر داده‌ی قدیمی برای یک بیمار بیش از یک بستری فعال داشته باشد، همه بسته می‌شوند
+     * (وگرنه بیمار در فهرست بخش می‌ماند).
+     */
+    @Transactional
+    public Invoice dischargePatient(Long invoiceId) {
+        Invoice invoice = getInvoiceById(Ids.require(invoiceId, "invoiceId"));
+        if (invoice.getStatus() != InvoiceStatus.PAID) {
+            throw new IllegalStateException(
+                    "ترخیص فقط بعد از پرداخت کامل صورت‌حساب ممکن است (وضعیت فعلی: "
+                            + invoice.getStatus() + ").");
+        }
+        List<Admission> activeAdmissions = admissionRepository
+                .findByPatientIdAndStatusOrderByAdmissionDateDesc(
+                        invoice.getPatient().getId(), AdmissionStatus.ADMITTED);
+        if (activeAdmissions.isEmpty()) {
+            throw new IllegalStateException("این بیمار بستری فعال ندارد؛ ترخیص لازم نیست.");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (Admission admission : activeAdmissions) {
+            admission.discharge(now);
+        }
+        return invoice;
     }
 
     public Invoice getInvoiceById(Long id) {

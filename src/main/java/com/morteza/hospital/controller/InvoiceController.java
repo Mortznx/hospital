@@ -45,6 +45,11 @@ public class InvoiceController {
     private static final String BILLING = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST')";
     /** لغو صورت‌حساب. */
     private static final String CAN_CANCEL = "hasAnyRole('ADMIN','ACCOUNTANT')";
+    /**
+     * ترخیص بیمار از روی صورت‌حساب تسویه‌شده.
+     * حسابدار هم مجاز است: کسی که پول را می‌گیرد باید بتواند بیمار را ترخیص کند.
+     */
+    private static final String CAN_DISCHARGE = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST','DOCTOR')";
 
     private static final int MAX_PAGE_SIZE = 100;
 
@@ -203,6 +208,32 @@ public String showCreateForm() {
     public String issueInvoice(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         return runAction(id, redirectAttributes, "صورت‌حساب صادر شد. اکنون قابل پرداخت است.",
                 () -> invoiceService.issueInvoice(id));
+    }
+
+    /** ترخیص بیمار: فقط بعد از تسویه‌ی کامل صورت‌حساب. */
+    @PostMapping("/{id}/discharge")
+    @PreAuthorize(CAN_DISCHARGE)
+    public String dischargePatient(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            invoiceService.dischargePatient(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "بیمار ترخیص شد و تخت آزاد شد. صورت‌حساب تسویه‌شده در فهرست صورت‌حساب‌ها باقی می‌ماند.");
+        } catch (RuntimeException e) {
+            // تراکنش سرویس همین‌جا رول‌بک شده است؛ علت کامل در لاگ و خلاصه‌ی آن روی صفحه
+            log.error("Discharging the patient of invoice {} failed", id, e);
+            redirectAttributes.addFlashAttribute("errorMessage", "ترخیص انجام نشد: " + reasonOf(e));
+        }
+        return "redirect:/invoices/" + id;
+    }
+
+    /** پیام کوتاه و قابل‌فهم از عمیق‌ترین علت استثنا (به‌جای نام کلاس فنی). */
+    private static String reasonOf(RuntimeException e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String message = root.getMessage();
+        return (message == null || message.isBlank()) ? root.getClass().getSimpleName() : message;
     }
 
     @PostMapping("/{id}/cancel")
