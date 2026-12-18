@@ -114,8 +114,12 @@ public class InvoiceController {
     private void populateInvoiceModel(Long id, Model model) {
         // حسابدار که صورت‌حساب را باز می‌کند، هزینه‌ی اقامت تا همین لحظه با تعرفه‌ی پایه
         // بازمحاسبه می‌شود (قلم تکراری ساخته نمی‌شود؛ همان قلم به‌روز می‌شود).
-        Long patientId = invoiceService.getInvoiceById(id).getPatient().getId();
-        chargingService.syncInpatientCharges(patientId);
+        try {
+            chargingService.syncInpatientCharges(id);
+        } catch (RuntimeException e) {
+            // خطای محاسبه‌ی اقامت نباید صفحه‌ی صورت‌حساب را ۵۰۰ کند
+            log.warn("Recalculating the stay charge of invoice {} failed", id, e);
+        }
 
         InvoiceResponseDTO invoice = invoiceMapper.toResponse(invoiceService.getInvoiceById(id));
         model.addAttribute("invoice", invoice);

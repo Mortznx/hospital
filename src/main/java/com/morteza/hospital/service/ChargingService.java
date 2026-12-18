@@ -93,25 +93,30 @@ public class ChargingService {
     // ---------- ۳) اقامت شبانه ----------
 
     /**
-     * بازمحاسبه‌ی هزینه‌ی اقامت برای همه‌ی بستری‌های فعال بیمار.
-     * از صفحه‌ی صورت‌حساب (هنگام مشاهده‌ی حسابدار) صدا زده می‌شود.
+     * بازمحاسبه‌ی هزینه‌ی اقامت روی <b>همین صورت‌حسابی که حسابدار باز کرده است</b>.
+     * <p>
+     * نکته‌ی مهم: این متد <b>هرگز صورت‌حساب تازه نمی‌سازد</b>. اگر صورت‌حساب بسته یا
+     * لغوشده باشد هم هیچ کاری نمی‌کند. (نسخه‌ی قبلی برای بیمارِ دارای صورت‌حسابِ
+     * تسویه‌شده یک صورت‌حساب خالی جدید می‌ساخت که هم داده‌ی زائد تولید می‌کرد و
+     * هم در دیتابیس‌هایی که قید یکتایی قدیمی را دارند خطای ۵۰۰ می‌داد.)
      */
     @Transactional
-    public void syncInpatientCharges(Long patientId) {
+    public void syncInpatientCharges(Long invoiceId) {
+        Invoice invoice = invoiceService.getInvoiceById(Ids.require(invoiceId, "invoiceId"));
+        syncOn(invoice);
+    }
+
+    private void syncOn(Invoice invoice) {
+        if (invoice == null || invoice.isClosed() || invoice.getStatus() == InvoiceStatus.CANCELLED) {
+            return;   // سند مالی بسته/لغوشده قابل تغییر نیست
+        }
         BigDecimal dayRate = tariffService.amountOf(TariffService.INPATIENT_DAY);
         if (dayRate.signum() <= 0) {
             return;
         }
         List<Admission> active = admissionRepository
                 .findByPatientIdAndStatusOrderByAdmissionDateDesc(
-                        Ids.require(patientId, "patientId"), AdmissionStatus.ADMITTED);
-        if (active.isEmpty()) {
-            return;
-        }
-        Invoice invoice = openInvoiceFor(patientId);
-        if (invoice == null) {
-            return;
-        }
+                        invoice.getPatient().getId(), AdmissionStatus.ADMITTED);
         for (Admission admission : active) {
             applyStayCharge(invoice, admission, dayRate);
         }
@@ -130,11 +135,14 @@ public class ChargingService {
         if (dayRate.signum() <= 0) {
             return;
         }
-        Invoice invoice = openInvoiceFor(admission.getPatient().getId());
-        if (invoice == null) {
+        Invoice latest = invoiceService.getPatientInvoices(admission.getPatient().getId())
+                .stream()
+                .max(java.util.Comparator.comparing(Invoice::getId))
+                .orElse(null);
+        if (latest == null || latest.isClosed() || latest.getStatus() == InvoiceStatus.CANCELLED) {
             return;
         }
-        applyStayCharge(invoice, admission, dayRate);
+        applyStayCharge(latest, admission, dayRate);
     }
 
     private void applyStayCharge(Invoice invoice, Admission admission, BigDecimal dayRate) {

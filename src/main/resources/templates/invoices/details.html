@@ -41,6 +41,10 @@
      th:if="${invoice.status.name() != 'PAID' and invoice.status.name() != 'CANCELLED'}">
     <i class="bi bi-info-circle me-1"></i>
     گزینه‌ی «ترخیص بیمار» بعد از پرداخت کامل صورت‌حساب فعال می‌شود.
+    <span th:if="${patientAdmitted}" class="d-block small text-muted mt-1">
+        هزینه‌ی اقامتِ بستری تا همین لحظه در مبلغ لحاظ شده است و با شروع هر شبِ تازه به‌روز می‌شود؛
+        برای ترخیص، ابتدا باقی‌مانده‌ی همین مبلغ را پرداخت کن.
+    </span>
 </div>
 <div class="alert alert-info py-2 no-print"
      th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED' and invoice.status.name() != 'PAID'}">
