@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('صورت‌حساب جدید', ~{::main}, 'invoices')}">
+      th:replace="~{fragments/layout :: layout('صورت‌حساب بیمار', ~{::main}, 'invoices')}">
 <body>
 <main>
-<h4 class="mb-3">صورت‌حساب جدید</h4>
+<h4 class="mb-3">باز کردن صورت‌حساب بیمار</h4>
+<p class="text-muted small">هر بیمار فقط یک صورت‌حساب دارد: اگر برای این بیمار صورت‌حساب ثبت شده باشد، همان باز می‌شود و اقلام جدید به آن اضافه می‌شوند.</p>
 <form th:action="@{/invoices/by-national-id}" method="post" class="card">
     <div class="card-body">
         <label class="form-label" for="nationalId">کد ملی بیمار</label>
         <input id="nationalId" name="nationalId" class="form-control" maxlength="10"
                pattern="[0-9]{10}" required autofocus>
-        <div class="form-text">پیش‌نویس صورت‌حساب برای همین بیمار ساخته می‌شود.</div>
+        <div class="form-text">اگر بیمار صورتحساب نداشته باشد پیش‌نویس ساخته می‌شود، وگرنه همان صورتحساب باز می‌شود.</div>
     </div>
     <div class="card-footer d-flex gap-2">
-        <button class="btn btn-primary">ایجاد صورت‌حساب</button>
+        <button class="btn btn-primary">باز کردن صورت‌حساب</button>
         <a th:href="@{/invoices}" class="btn btn-outline-secondary">انصراف</a>
     </div>
 </form>

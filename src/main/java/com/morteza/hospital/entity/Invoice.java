@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,9 +26,13 @@ import java.util.List;
 /**
  * صورت‌حساب بیمار. مبلغ کل/پرداخت‌شده/باقی‌مانده ذخیره نمی‌شوند،
  * از اقلام و پرداخت‌ها محاسبه می‌شوند.
+ * <p>
+ * یک بیمار فقط یک صورت‌حساب دارد (ایندکس یکتای patient_id)؛ اقلام بعدی
+ * همیشه به همین ردیف اضافه می‌شوند و صورت‌حساب دومی ساخته نمی‌شود.
  */
 @Entity
-@Table(name = "invoices")
+@Table(name = "invoices",
+       uniqueConstraints = @UniqueConstraint(name = "uk_invoices_patient", columnNames = "patient_id"))
 public class Invoice {
 
     @Id
@@ -65,15 +70,25 @@ public class Invoice {
         this.status = InvoiceStatus.DRAFT;
     }
 
-    // ---------- مدیریت اقلام (فقط در DRAFT) ----------
+    // ---------- مدیریت اقلام ----------
 
+    /**
+     * افزودن قلم به همین صورت‌حساب (تنها صورت‌حساب بیمار).
+     * فقط صورت‌حساب لغوشده اجازه‌ی تغییر ندارد؛ اگر صورت‌حساب قبلاً صادر شده باشد
+     * مبلغ کل با قلم جدید بالا می‌رود و وضعیت پرداخت دوباره محاسبه می‌شود.
+     */
     public void addItem(InvoiceItem item) {
-        requireDraft();
+        if (status == InvoiceStatus.CANCELLED) {
+            throw new IllegalStateException("cancelled invoice cannot be modified");
+        }
         if (item == null) {
             throw new IllegalArgumentException("item must not be null");
         }
         items.add(item);
         item.setInvoice(this);
+        if (status != InvoiceStatus.DRAFT) {
+            updatePaymentStatus();
+        }
     }
 
     public void removeItem(InvoiceItem item) {
@@ -90,6 +105,29 @@ public class Invoice {
             throw new IllegalStateException("cannot issue an invoice without items");
         }
         status = InvoiceStatus.ISSUED;
+    }
+
+    /**
+     * بازگشایی صورت‌حساب لغوشده.
+     * چون هر بیمار فقط یک صورت‌حساب دارد، برای ادامه‌ی کار روی همان ردیف
+     * (و نه ساخت صورت‌حساب تازه) صورت‌حساب لغوشده بازگشایی می‌شود.
+     * <ul>
+     *   <li>بدون پرداخت → به DRAFT برمی‌گردد (کاملاً قابل ویرایش).</li>
+     *   <li>با پرداخت → به وضعیتِ متناسب با پرداخت‌ها برمی‌گردد
+     *       (ISSUED / PARTIALLY_PAID / PAID). «پیش‌نویسِ دارای پرداخت» معنی ندارد،
+     *       پس هرگز DRAFT نمی‌شود؛ پرداخت‌ها هم حفظ می‌شوند.</li>
+     * </ul>
+     */
+    public void reopen() {
+        if (status != InvoiceStatus.CANCELLED) {
+            throw new IllegalStateException("only a cancelled invoice can be reopened");
+        }
+        if (payments.isEmpty()) {
+            status = InvoiceStatus.DRAFT;
+            return;
+        }
+        status = InvoiceStatus.ISSUED;   // وضعیت موقت تا updatePaymentStatus اجازه‌ی محاسبه داشته باشد
+        updatePaymentStatus();
     }
 
     /** لغو صورت‌حساب؛ صورت‌حسابِ دارای پرداخت لغو نمی‌شود (نیاز به فرایند بازپرداخت دارد). */

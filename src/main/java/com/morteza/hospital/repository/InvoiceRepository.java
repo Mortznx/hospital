@@ -21,6 +21,10 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     @EntityGraph(attributePaths = "patient")
     List<Invoice> findByPatientId(Long patientId);
 
+    /** صورت‌حساب یکتای بیمار (برای هر بیمار حداکثر یک ردیف). */
+    @EntityGraph(attributePaths = "patient")
+    Optional<Invoice> findFirstByPatientIdOrderByIdAsc(Long patientId);
+
     @EntityGraph(attributePaths = "patient")
     List<Invoice> findByStatus(InvoiceStatus status);
 

@@ -17,6 +17,25 @@
 <p>بیمار: <a th:href="@{/patients/{id}(id=${invoice.patientId})}" th:text="${invoice.patientName}"></a>
    <span class="text-muted ms-3">تاریخ: <span th:replace="~{fragments/ui :: day(${invoice.issueDate})}"></span></span></p>
 
+<div class="alert alert-info py-2 no-print"
+     th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED'}">
+    <i class="bi bi-info-circle me-1"></i>
+    این بیمار یک صورت‌حساب دارد و همین صورت‌حساب صادر شده است؛ هر قلم جدید به همین اضافه می‌شود
+    و مبلغ کل و باقی‌مانده دوباره محاسبه می‌شود.
+</div>
+<div class="alert alert-warning py-2 no-print" th:if="${invoice.status.name() == 'CANCELLED'}">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    این صورت‌حساب لغو شده است. چون هر بیمار فقط یک صورت‌حساب دارد، برای ادامه همین صورت‌حساب را بازگشایی کنید.
+    <span th:unless="${#lists.isEmpty(invoice.payments)}">
+        این صورت‌حساب پرداخت ثبت‌شده دارد؛ بازگشایی پرداخت‌ها را حفظ می‌کند و وضعیت به
+        «پرداخت‌شده جزئی» یا «پرداخت‌شده» برمی‌گردد (پیش‌نویس نمی‌شود).
+    </span>
+    <form th:action="@{/invoices}" method="post" class="d-inline ms-2">
+        <input type="hidden" name="patientId" th:value="${invoice.patientId}">
+        <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>بازگشایی صورت‌حساب</button>
+    </form>
+</div>
+
 <div class="card mb-3"><div class="table-responsive">
 <table class="table align-middle mb-0">
     <thead class="table-light"><tr><th>شرح</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th><th class="no-print"></th></tr></thead>
@@ -39,9 +58,9 @@
     </tfoot>
 </table></div></div>
 
-<form th:if="${invoice.status.name() == 'DRAFT'}" th:action="@{/invoices/{id}/items(id=${invoice.id})}"
+<form th:if="${invoice.status.name() != 'CANCELLED'}" th:action="@{/invoices/{id}/items(id=${invoice.id})}"
       th:object="${itemForm}" method="post" class="card mb-3 no-print">
-    <div class="card-header">افزودن قلم</div>
+    <div class="card-header">افزودن قلم به همین صورت‌حساب</div>
     <div class="card-body">
         <div th:replace="~{fragments/form :: errors}"></div>
         <div class="row g-3">

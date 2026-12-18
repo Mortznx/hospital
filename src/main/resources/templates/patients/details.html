@@ -97,11 +97,11 @@
                     <a th:if="${me.doctor}" class="list-group-item list-group-item-action"
                        th:href="@{/medical-records/new(patientId=${patient.id})}"><i class="bi bi-journal-plus me-2"></i>ثبت پرونده‌ی جدید</a>
                     <a th:if="${me.finance}" class="list-group-item list-group-item-action"
-                       th:href="@{/invoices(patientId=${patient.id})}"><i class="bi bi-receipt me-2"></i>صورت‌حساب‌های بیمار</a>
+                       th:href="@{/invoices(patientId=${patient.id})}"><i class="bi bi-receipt me-2"></i>صورت‌حساب بیمار</a>
                     <form th:if="${me.finance}" th:action="@{/invoices}" method="post" class="list-group-item">
                         <input type="hidden" name="patientId" th:value="${patient.id}">
                         <button class="btn btn-sm btn-outline-primary w-100">
-                            <i class="bi bi-receipt-cutoff me-1"></i>صدور صورت‌حساب جدید
+                            <i class="bi bi-receipt-cutoff me-1"></i>باز کردن صورت‌حساب بیمار
                         </button>
                     </form>
                 </div>

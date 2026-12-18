@@ -2,6 +2,7 @@ package com.morteza.hospital.controller;
 
 import com.morteza.hospital.dto.InvoiceItemDTO;
 import com.morteza.hospital.dto.InvoiceResponseDTO;
+import com.morteza.hospital.dto.PatientInvoiceResult;
 import com.morteza.hospital.entity.Invoice;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.enums.InvoiceStatus;
@@ -11,6 +12,9 @@ import com.morteza.hospital.service.InvoiceService;
 import com.morteza.hospital.service.PatientService;
 
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -43,6 +47,8 @@ public class InvoiceController {
     private static final String CAN_CANCEL = "hasAnyRole('ADMIN','ACCOUNTANT')";
 
     private static final int MAX_PAGE_SIZE = 100;
+
+    private static final Logger log = LoggerFactory.getLogger(InvoiceController.class);
 
     private final InvoiceService invoiceService;
     private final InvoiceMapper invoiceMapper;
@@ -98,14 +104,37 @@ public class InvoiceController {
 
     // ---------- ساخت ----------
 
-    /** دکمه‌ی «صدور صورت‌حساب» در صفحه‌ی بیمار یک فرم POST با فیلد hidden به نام patientId است. */
+    /**
+     * دکمه‌ی «صورت‌حساب بیمار» در صفحه‌ی بیمار یک فرم POST با فیلد hidden به نام patientId است.
+     * برای هر بیمار فقط یک صورت‌حساب وجود دارد: اگر دارد، همان باز می‌شود.
+     */
     @PostMapping
     @PreAuthorize(BILLING)
-    public String createInvoice(@RequestParam Long patientId, RedirectAttributes redirectAttributes) {
-        Invoice saved = invoiceService.createInvoice(patientId);
-        redirectAttributes.addFlashAttribute("successMessage",
-                "صورت‌حساب جدید (پیش‌نویس) ایجاد شد. اقلام را اضافه کنید.");
-        return "redirect:/invoices/" + saved.getId();
+    public String openPatientInvoice(@RequestParam Long patientId, RedirectAttributes redirectAttributes) {
+        try {
+            PatientInvoiceResult result = invoiceService.openPatientInvoice(patientId);
+            redirectAttributes.addFlashAttribute("successMessage", openMessage(result));
+            return "redirect:/invoices/" + result.invoice().getId();
+        } catch (IllegalArgumentException | IllegalStateException | DataIntegrityViolationException e) {
+            // به جای صفحه‌ی ۵۰۰، علت واقعی در لاگ و پیام فارسی روی صفحه‌ی بیمار
+            log.warn("Opening the invoice of patient {} failed", patientId, e);
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "باز کردن صورت‌حساب این بیمار ممکن نشد: " + e.getMessage());
+            return "redirect:/patients/" + patientId;
+        }
+    }
+
+    /** پیام متناسب با این‌که ردیف تازه ساخته شد، صورت‌حساب موجود باز شد، یا لغوشده بازگشایی شد. */
+    private static String openMessage(PatientInvoiceResult result) {
+        String unique = "برای هر بیمار فقط یک صورت‌حساب وجود دارد؛ اقلام جدید به همین اضافه می‌شوند.";
+        if (result.created()) {
+            return "صورت‌حساب (پیش‌نویس) بیمار ساخته شد. " + unique;
+        }
+        if (result.reopened()) {
+            return "صورت‌حساب لغوشده‌ی بیمار بازگشایی شد (وضعیت فعلی: "
+                    + result.invoice().getStatus() + "). " + unique;
+        }
+        return "صورت‌حساب بیمار باز شد. " + unique;
     }
 
     @GetMapping("/new")
@@ -120,12 +149,17 @@ public String showCreateForm() {
     public String createByNationalId(@RequestParam String nationalId, RedirectAttributes redirectAttributes) {
         try {
             Patient patient = patientService.getPatientByNationalId(nationalId.trim());
-            Invoice saved = invoiceService.createInvoice(patient.getId());
+            PatientInvoiceResult result = invoiceService.openPatientInvoice(patient.getId());
             redirectAttributes.addFlashAttribute("successMessage",
-                    "صورت‌حساب جدید (پیش‌نویس) برای " + patient.getFullName() + " ایجاد شد.");
-            return "redirect:/invoices/" + saved.getId();
+                    "صورت‌حساب " + patient.getFullName() + ": " + openMessage(result));
+            return "redirect:/invoices/" + result.invoice().getId();
         } catch (ResourceNotFoundException e) {
             redirectAttributes.addFlashAttribute("errorMessage", "بیماری با این کد ملی پیدا نشد.");
+            return "redirect:/invoices/new";
+        } catch (IllegalArgumentException | IllegalStateException | DataIntegrityViolationException e) {
+            log.warn("Opening the invoice by national id failed", e);
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "باز کردن صورت‌حساب ممکن نشد: " + e.getMessage());
             return "redirect:/invoices/new";
         }
     }
