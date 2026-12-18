@@ -32,6 +32,6 @@ public class InvoiceMapper {
     private InvoiceItemResponseDTO toItem(InvoiceItem item) {
         return new InvoiceItemResponseDTO(
                 item.getId(), item.getDescription(), item.getQuantity(),
-                item.getUnitPrice(), item.calculateTotalPrice());
+                item.getSource(), item.getUnitPrice(), item.calculateTotalPrice());
     }
 }

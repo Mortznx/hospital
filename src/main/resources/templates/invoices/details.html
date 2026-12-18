@@ -66,7 +66,12 @@
     <thead class="table-light"><tr><th>شرح</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th><th class="no-print"></th></tr></thead>
     <tbody>
     <tr th:each="it : ${invoice.items}">
-        <td th:text="${it.description}">شرح</td>
+        <td>
+            <span th:text="${it.description}">شرح</span>
+            <span class="badge text-bg-light border ms-1"
+                  th:if="${it.source != null and it.source.name() != 'MANUAL'}"
+                  title="این قلم به‌صورت خودکار از تعرفه‌های پایه محاسبه شده است">خودکار</span>
+        </td>
         <td th:text="${it.quantity}">1</td>
         <td><span th:replace="~{fragments/ui :: money(${it.unitPrice})}"></span></td>
         <td><span th:replace="~{fragments/ui :: money(${it.totalPrice})}"></span></td>

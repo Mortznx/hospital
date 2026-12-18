@@ -34,6 +34,9 @@ public class SecurityConfig {
 
                 .requestMatchers("/users/**").hasRole(admin)
 
+                // تعرفه‌های پایه: فقط مدیر سیستم (حتی حسابدار هم دسترسی ندارد)
+                .requestMatchers("/finance/tariffs/**", "/finance/tariffs").hasRole(admin)
+
                 // مالی: فقط مدیر و حسابدار
                 .requestMatchers("/payments/**", "/invoices/**", "/reports/**")
                     .hasAnyRole(admin, accountant)

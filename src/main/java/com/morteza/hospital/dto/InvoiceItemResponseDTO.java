@@ -6,6 +6,7 @@ public record InvoiceItemResponseDTO(
         Long id,
         String description,
         Integer quantity,
+        com.morteza.hospital.enums.ChargeSource source,
         BigDecimal unitPrice,
         BigDecimal totalPrice) {
 }

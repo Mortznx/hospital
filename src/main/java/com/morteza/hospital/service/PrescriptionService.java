@@ -27,13 +27,16 @@ public class PrescriptionService {
     private final PrescriptionRepository prescriptionRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final MedicineRepository medicineRepository;
+    private final ChargingService chargingService;
 
     public PrescriptionService(PrescriptionRepository prescriptionRepository,
                                MedicalRecordRepository medicalRecordRepository,
-                               MedicineRepository medicineRepository) {
+                               MedicineRepository medicineRepository,
+                               ChargingService chargingService) {
         this.prescriptionRepository = prescriptionRepository;
         this.medicalRecordRepository = medicalRecordRepository;
         this.medicineRepository = medicineRepository;
+        this.chargingService = chargingService;
     }
 
     /**
@@ -84,7 +87,10 @@ public class PrescriptionService {
             prescription.addItem(new PrescriptionItem(medicine, sel.quantity(), sel.notes()));
         }
         prescription.finalizePrescription();
-        return prescriptionRepository.save(prescription);
+        Prescription saved = prescriptionRepository.save(prescription);
+        // تجویز ⇒ قیمت داروها (همان لحظه، قفل‌شده) روی صورت‌حسابِ باز بیمار
+        chargingService.chargePrescription(saved);
+        return saved;
     }
 
     /**

@@ -8,6 +8,7 @@ import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.enums.InvoiceStatus;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.mapper.InvoiceMapper;
+import com.morteza.hospital.service.ChargingService;
 import com.morteza.hospital.service.InvoiceService;
 import com.morteza.hospital.service.PatientService;
 
@@ -56,11 +57,14 @@ public class InvoiceController {
     private static final Logger log = LoggerFactory.getLogger(InvoiceController.class);
 
     private final InvoiceService invoiceService;
+    private final ChargingService chargingService;
     private final InvoiceMapper invoiceMapper;
     private final PatientService patientService;
 
 
-    public InvoiceController(InvoiceService invoiceService, InvoiceMapper invoiceMapper,PatientService patientService) {
+    public InvoiceController(InvoiceService invoiceService, InvoiceMapper invoiceMapper,
+                             PatientService patientService, ChargingService chargingService) {
+        this.chargingService = chargingService;
         this.invoiceService = invoiceService;
         this.invoiceMapper = invoiceMapper;
         this.patientService = patientService;
@@ -108,6 +112,11 @@ public class InvoiceController {
 
     /** داده‌های مشترک صفحه‌ی صورت‌حساب (هم در نمایش، هم در بازگشت از خطای «افزودن قلم»). */
     private void populateInvoiceModel(Long id, Model model) {
+        // حسابدار که صورت‌حساب را باز می‌کند، هزینه‌ی اقامت تا همین لحظه با تعرفه‌ی پایه
+        // بازمحاسبه می‌شود (قلم تکراری ساخته نمی‌شود؛ همان قلم به‌روز می‌شود).
+        Long patientId = invoiceService.getInvoiceById(id).getPatient().getId();
+        chargingService.syncInpatientCharges(patientId);
+
         InvoiceResponseDTO invoice = invoiceMapper.toResponse(invoiceService.getInvoiceById(id));
         model.addAttribute("invoice", invoice);
         // دکمه‌ی ترخیص: صورت‌حساب تسویه‌شده + بیمارِ هنوز بستری

@@ -40,12 +40,14 @@ public class AppointmentService {
     private final PatientRepository patientRepository;
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final ChargingService chargingService;
     private final Duration slotDuration;
 
     public AppointmentService(AppointmentRepository appointmentRepository,
                               PatientRepository patientRepository,
                               DoctorRepository doctorRepository,
                               DoctorScheduleRepository doctorScheduleRepository,
+                              ChargingService chargingService,
                               @Value("${hospital.appointment.slot-minutes:15}") long slotMinutes) {
         if (slotMinutes <= 0) {
             throw new IllegalArgumentException("slot-minutes must be positive");
@@ -54,6 +56,7 @@ public class AppointmentService {
         this.patientRepository = patientRepository;
         this.doctorRepository = doctorRepository;
         this.doctorScheduleRepository = doctorScheduleRepository;
+        this.chargingService = chargingService;
         this.slotDuration = Duration.ofMinutes(slotMinutes);
     }
 
@@ -81,7 +84,10 @@ public class AppointmentService {
 
         ensureSlotAvailable(patient.getId(), doctor.getId(),
                 appointment.getAppointmentDateTime(), null);
-        return appointmentRepository.save(appointment);
+        Appointment saved = appointmentRepository.save(appointment);
+        // ثبت نوبت ⇒ هزینه‌ی ویزیت با تعرفه‌ی پایه روی صورت‌حسابِ باز بیمار
+        chargingService.chargeAppointment(saved);
+        return saved;
     }
 
     // ---------- جست‌وجو ----------

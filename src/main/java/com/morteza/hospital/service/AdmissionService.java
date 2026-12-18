@@ -26,17 +26,20 @@ public class AdmissionService {
     private final BedRepository bedRepository;
     private final InvoiceService invoiceService;
     private final PatientService patientService;
+    private final ChargingService chargingService;
 
     public AdmissionService(AdmissionRepository admissionRepository,
                             PatientRepository patientRepository,
                             BedRepository bedRepository,
                             InvoiceService invoiceService,
-                            PatientService patientService) {
+                            PatientService patientService,
+                            ChargingService chargingService) {
         this.admissionRepository = admissionRepository;
         this.patientRepository = patientRepository;
         this.bedRepository = bedRepository;
         this.invoiceService = invoiceService;
         this.patientService = patientService;
+        this.chargingService = chargingService;
     }
 
     @Transactional
@@ -55,7 +58,10 @@ public class AdmissionService {
         }
         // سازنده: فعال بودن بیمار، علت بستری و bed.occupy() را در همین تراکنش انجام می‌دهد
         Admission admission = new Admission(patient, bed, dto.admissionReason());
-        return admissionRepository.save(admission);
+        Admission saved = admissionRepository.save(admission);
+        // بستری ⇒ مبلغ پایه‌ی بستری با تعرفه‌ی پایه روی صورت‌حسابِ باز بیمار
+        chargingService.chargeAdmissionBase(saved);
+        return saved;
     }
 
     public Admission getAdmissionById(Long id) {
@@ -86,6 +92,8 @@ public class AdmissionService {
         Admission admission = getAdmissionById(admissionId);
         admission.discharge(LocalDateTime.now());
         Long patientId = admission.getPatient().getId();
+        // آخرین بار، اقامت را با زمان ترخیص حساب کن (ممکن است یک شب اضافه شود)
+        chargingService.syncInpatientCharge(admission);
         invoiceService.closePaidInvoicesIfOutOfCare(patientId);
         patientService.deactivateIfOutOfCare(patientId);
         return admission;

@@ -59,6 +59,8 @@
                        th:href="@{/invoices}"><i class="bi bi-receipt"></i> صورت‌حساب‌ها</a></li>
                     <li th:if="${me.finance}"><a class="nav-link" th:classappend="${active == 'reports'} ? 'active'"
                        th:href="@{/reports}"><i class="bi bi-graph-up"></i> گزارش‌ها</a></li>
+                    <li th:if="${me.admin}"><a class="nav-link" th:classappend="${active == 'tariffs'} ? 'active'"
+                       th:href="@{/finance/tariffs}"><i class="bi bi-tags"></i> تعرفه‌های پایه</a></li>
 
                     <li class="sidebar-heading" th:if="${me.admin}">سیستم</li>
                     <li th:if="${me.admin}"><a class="nav-link" th:classappend="${active == 'users'} ? 'active'"

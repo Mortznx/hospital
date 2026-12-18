@@ -238,6 +238,17 @@ public class Invoice {
         }
     }
 
+    /**
+     * بازمحاسبه‌ی وضعیت پرداخت بعد از تغییر مبلغ (مثلاً هزینه‌ی اقامت که با مشاهده‌ی
+     * صورت‌حساب به‌روز می‌شود). روی پیش‌نویس و لغوشده معنی ندارد، پس بی‌صدا رد می‌شود.
+     */
+    public void recalculatePaymentStatus() {
+        if (status == InvoiceStatus.DRAFT || status == InvoiceStatus.CANCELLED) {
+            return;
+        }
+        updatePaymentStatus();
+    }
+
     private void requireDraft() {
         if (status != InvoiceStatus.DRAFT) {
             throw new IllegalStateException("invoice is not a draft; items cannot be modified");
