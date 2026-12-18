@@ -52,6 +52,14 @@ public class Invoice {
     @Column(nullable = false, length = 20)
     private InvoiceStatus status;
 
+    /**
+     * زمان «بسته‌شدن» صورت‌حساب؛ با ترخیصِ بیمار پر می‌شود.
+     * صورت‌حساب بسته دیگر قابل تغییر نیست (نه قلم جدید، نه ترخیص دوباره) و فقط برای
+     * مشاهده/چاپ می‌ماند. برای مراجعه‌ی بعدی، صورت‌حساب تازه ساخته می‌شود.
+     */
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
+
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<InvoiceItem> items = new ArrayList<>();
 
@@ -75,11 +83,16 @@ public class Invoice {
     // ---------- مدیریت اقلام ----------
 
     /**
-     * افزودن قلم به همین صورت‌حساب (تنها صورت‌حساب بیمار).
-     * فقط صورت‌حساب لغوشده اجازه‌ی تغییر ندارد؛ اگر صورت‌حساب قبلاً صادر شده باشد
-     * مبلغ کل با قلم جدید بالا می‌رود و وضعیت پرداخت دوباره محاسبه می‌شود.
+     * افزودن قلم به همین صورت‌حساب (تنها صورت‌حسابِ این مراجعه).
+     * صورت‌حساب لغوشده و صورت‌حسابِ بسته‌شده (بعد از ترخیص) قابل تغییر نیستند؛ اگر
+     * صورت‌حساب صادر شده باشد مبلغ کل با قلم جدید بالا می‌رود و وضعیت پرداخت دوباره محاسبه می‌شود.
      */
     public void addItem(InvoiceItem item) {
+        if (isClosed()) {
+            throw new IllegalStateException(
+                    "این صورت‌حساب پس از ترخیص بیمار بسته شده و قابل تغییر نیست؛ "
+                            + "برای خدمات جدید صورت‌حساب تازه باز کنید.");
+        }
         if (status == InvoiceStatus.CANCELLED) {
             throw new IllegalStateException("cancelled invoice cannot be modified");
         }
@@ -130,6 +143,29 @@ public class Invoice {
         }
         status = InvoiceStatus.ISSUED;   // وضعیت موقت تا updatePaymentStatus اجازه‌ی محاسبه داشته باشد
         updatePaymentStatus();
+    }
+
+    /** آیا صورت‌حساب با ترخیص بیمار بسته شده است؟ (فقط مشاهده) */
+    public boolean isClosed() {
+        return closedAt != null;
+    }
+
+    public LocalDateTime getClosedAt() {
+        return closedAt;
+    }
+
+    /**
+     * بستن صورت‌حساب بعد از ترخیص بیمار. فقط صورت‌حسابِ کاملاً تسویه‌شده بسته می‌شود
+     * تا هیچ سند مالیِ ناتمام بسته نشود.
+     */
+    public void close() {
+        if (isClosed()) {
+            throw new IllegalStateException("این صورت‌حساب قبلاً بسته شده است.");
+        }
+        if (status != InvoiceStatus.PAID) {
+            throw new IllegalStateException("فقط صورت‌حساب کاملاً پرداخت‌شده بسته می‌شود.");
+        }
+        this.closedAt = LocalDateTime.now();
     }
 
     /** لغو صورت‌حساب؛ صورت‌حسابِ دارای پرداخت لغو نمی‌شود (نیاز به فرایند بازپرداخت دارد). */

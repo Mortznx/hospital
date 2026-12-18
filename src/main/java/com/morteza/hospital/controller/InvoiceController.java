@@ -102,9 +102,17 @@ public class InvoiceController {
     @GetMapping("/{id}")
     @PreAuthorize(BILLING)
     public String showInvoiceDetails(@PathVariable Long id, Model model) {
-        model.addAttribute("invoice", invoiceMapper.toResponse(invoiceService.getInvoiceById(id)));
-        model.addAttribute("itemForm", new InvoiceItemDTO(null, 1, null));   // تعداد پیش‌فرض ۱
+        populateInvoiceModel(id, model);
         return "invoices/details";
+    }
+
+    /** داده‌های مشترک صفحه‌ی صورت‌حساب (هم در نمایش، هم در بازگشت از خطای «افزودن قلم»). */
+    private void populateInvoiceModel(Long id, Model model) {
+        InvoiceResponseDTO invoice = invoiceMapper.toResponse(invoiceService.getInvoiceById(id));
+        model.addAttribute("invoice", invoice);
+        // دکمه‌ی ترخیص فقط برای بیمارِ بستریِ همین لحظه معنی دارد
+        model.addAttribute("patientAdmitted", invoiceService.hasActiveAdmission(invoice.patientId()));
+        model.addAttribute("itemForm", new InvoiceItemDTO(null, 1, null));   // تعداد پیش‌فرض ۱
     }
 
     // ---------- ساخت ----------
@@ -187,7 +195,7 @@ public String showCreateForm() {
                 result.reject("invoice.invalid", e.getMessage());   // مثلاً صورت‌حساب دیگر پیش‌نویس نیست
             }
         }
-        model.addAttribute("invoice", invoiceMapper.toResponse(invoiceService.getInvoiceById(id)));
+        populateInvoiceModel(id, model);
         return "invoices/details";
     }
 

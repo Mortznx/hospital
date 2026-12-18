@@ -37,12 +37,33 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
     Optional<Admission> findByBedIdAndStatus(Long bedId, AdmissionStatus status);
 
     /**
-     * همه‌ی بستری‌های فعالِ یک بیمار، جدیدترین اول.
-     * List است نه Optional: اگر داده‌ی قدیمی/دستی چند بستری فعال برای یک بیمار داشته باشد،
-     * خواندن با Optional خطای «نتیجه‌ی چندگانه» (۵۰۰) می‌داد.
+     * تخت‌های اشغال‌شده‌ی هر بخش در یک لحظه‌ی مشخص در گذشته (برای مقایسه‌ی «نسبت به دیروز»).
+     * یک بستری در لحظه‌ی t اشغال‌کننده است اگر تاریخ بستری پیش از t و تاریخ ترخیص پس از t (یا خالی) باشد.
+     */
+    @Query("""
+            select a.bed.room.department.id as departmentId, count(distinct a.bed.id) as total
+            from Admission a
+            where a.admissionDate < :instant
+              and (a.dischargeDate is null or a.dischargeDate >= :instant)
+            group by a.bed.room.department.id
+            """)
+    List<DepartmentBedCount> countOccupiedBedsByDepartmentAt(@Param("instant") LocalDateTime instant);
+
+    /** یک ردیف از شمارش «تخت اشغال‌شده‌ی هر بخش». */
+    interface DepartmentBedCount {
+        Long getDepartmentId();
+
+        long getTotal();
+    }
+
+    /**
+     * همه‌ی بستری‌های فعالِ یک بیمار، جدیدترین اول (برای ترخیص از روی صورت‌حساب).
+     * List است نه Optional: اگر داده‌ی قدیمی چند بستری فعال برای یک بیمار داشته باشد،
+     * خواندن با Optional خطای «نتیجه‌ی چندگانه» می‌داد.
      */
     @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
-    List<Admission> findByPatientIdAndStatusOrderByAdmissionDateDesc(Long patientId, AdmissionStatus status);
+    List<Admission> findByPatientIdAndStatusOrderByAdmissionDateDesc(Long patientId,
+                                                                     AdmissionStatus status);
 
     @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
     @Query("select a from Admission a where a.bed.id in :bedIds and a.status = :status")

@@ -1,6 +1,7 @@
 package com.morteza.hospital.controller;
 
 import com.morteza.hospital.dto.PatientDTO;
+import com.morteza.hospital.dto.PatientRegistrationResult;
 import com.morteza.hospital.enums.Gender;
 import com.morteza.hospital.enums.MaritalStatus;
 import com.morteza.hospital.entity.Patient;
@@ -122,8 +123,13 @@ public class PatientController {
                                 RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                Patient saved = patientService.registerPatient(dto);                redirectAttributes.addFlashAttribute("successMessage", "بیمار با موفقیت ثبت شد.");
-                return "redirect:/patients/" + saved.getId();
+                PatientRegistrationResult registration = patientService.registerPatient(dto);
+                redirectAttributes.addFlashAttribute("successMessage", registration.reactivated()
+                        ? "این کد ملی قبلاً ثبت شده بود؛ پرونده‌ی «" + registration.patient().getFullName()
+                          + "» دوباره فعال شد. اطلاعات و سابقه‌ی قبلی حفظ شده است و برای این مراجعه "
+                          + "صورت‌حساب تازه باز می‌شود."
+                        : "بیمار با موفقیت ثبت شد.");
+                return "redirect:/patients/" + registration.patient().getId();
             } catch (DuplicateResourceException | IllegalArgumentException e) {
                 result.reject("patient.invalid", e.getMessage());
             }

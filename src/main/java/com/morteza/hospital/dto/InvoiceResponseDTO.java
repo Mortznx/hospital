@@ -16,6 +16,7 @@ public record InvoiceResponseDTO(
         BigDecimal paidAmount,
         BigDecimal remainingAmount,
         boolean payable,
+        LocalDateTime closedAt,
         List<InvoiceItemResponseDTO> items,
         List<PaymentResponseDTO> payments) {
 }

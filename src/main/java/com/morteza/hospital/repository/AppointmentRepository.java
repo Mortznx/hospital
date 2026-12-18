@@ -71,6 +71,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
                                                      @Param("end") LocalDateTime end,
                                                      @Param("departmentId") Long departmentId);
 
+    /** آیا بیمار نوبتِ لغونشده‌ی امروز/آینده دارد؟ (برای تصمیم «بیمار در جریان است») */
+    @Query("""
+            select count(a) > 0 from Appointment a
+            where a.patient.id = :patientId
+              and a.status <> com.morteza.hospital.enums.AppointmentStatus.CANCELLED
+              and a.appointmentDateTime >= :now
+            """)
+    boolean existsUpcomingForPatient(@Param("patientId") Long patientId,
+                                     @Param("now") LocalDateTime now);
+
     interface StatusCount {
         AppointmentStatus getStatus();
 

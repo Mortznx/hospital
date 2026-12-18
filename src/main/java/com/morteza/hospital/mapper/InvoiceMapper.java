@@ -26,7 +26,7 @@ public class InvoiceMapper {
                 i.getId(), i.getPatient().getId(), i.getPatient().getFullName(),
                 i.getIssueDate(), i.getStatus(),
                 i.calculateTotalAmount(), i.calculatePaidAmount(), i.calculateRemainingAmount(),
-                i.isPayable(), items, payments);
+                i.isPayable(), i.getClosedAt(), items, payments);
     }
 
     private InvoiceItemResponseDTO toItem(InvoiceItem item) {

@@ -10,6 +10,7 @@ import com.morteza.hospital.entity.Admission;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.repository.AdmissionRepository;
+import com.morteza.hospital.repository.AppointmentRepository;
 import com.morteza.hospital.repository.InvoiceRepository;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.stereotype.Service;
@@ -33,13 +34,16 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final PatientRepository patientRepository;
     private final AdmissionRepository admissionRepository;
+    private final AppointmentRepository appointmentRepository;
 
     public InvoiceService(InvoiceRepository invoiceRepository,
                           PatientRepository patientRepository,
-                          AdmissionRepository admissionRepository) {
+                          AdmissionRepository admissionRepository,
+                          AppointmentRepository appointmentRepository) {
         this.invoiceRepository = invoiceRepository;
         this.patientRepository = patientRepository;
         this.admissionRepository = admissionRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     /**
@@ -80,10 +84,22 @@ public class InvoiceService {
      * <p>
      * اگر داده‌ی قدیمی برای یک بیمار بیش از یک بستری فعال داشته باشد، همه بسته می‌شوند
      * (وگرنه بیمار در فهرست بخش می‌ماند).
+     * <p>
+     * در پایان، صورت‌حساب <b>بسته</b> می‌شود (closedAt): دیگر قلم جدید نمی‌گیرد و دکمه‌ی
+     * ترخیص برایش نمایش داده نمی‌شود؛ فقط برای مشاهده/چاپ می‌ماند.
+     * <p>
+     * پرونده‌ی بیمار هم <b>غیرفعال</b> می‌شود تا از «بیماران فعال» و شمارش‌های داشبورد بیرون برود
+     * (اطلاعات و سابقه‌اش می‌ماند). اگر نوبتِ آینده داشته باشد، فعال می‌ماند چون هنوز باید بیاید.
+     * با ثبت دوباره‌ی همان کد ملی، همان پرونده خودکار فعال می‌شود.
      */
     @Transactional
     public Invoice dischargePatient(Long invoiceId) {
         Invoice invoice = getInvoiceById(Ids.require(invoiceId, "invoiceId"));
+        if (invoice.isClosed()) {
+            throw new IllegalStateException(
+                    "این صورت‌حساب قبلاً بسته شده است (بیمار ترخیص شده)؛ برای مراجعه‌ی بعدی "
+                            + "صورت‌حساب تازه باز کنید.");
+        }
         if (invoice.getStatus() != InvoiceStatus.PAID) {
             throw new IllegalStateException(
                     "ترخیص فقط بعد از پرداخت کامل صورت‌حساب ممکن است (وضعیت فعلی: "
@@ -99,7 +115,22 @@ public class InvoiceService {
         for (Admission admission : activeAdmissions) {
             admission.discharge(now);
         }
+        invoice.close();   // صورت‌حساب این مراجعه تمام شد: فقط مشاهده/چاپ
+
+        // پرونده از «بیماران فعال» بیرون می‌رود؛ مگر نوبت آینده‌ای داشته باشد که هنوز باید بیاید
+        Patient patient = invoice.getPatient();
+        if (!appointmentRepository.existsUpcomingForPatient(patient.getId(), now)) {
+            patient.deactivate();
+        }
         return invoice;
+    }
+
+    /** آیا بیمار در این لحظه بستریِ فعال دارد؟ (برای نمایش دکمه‌ی ترخیص) */
+    public boolean hasActiveAdmission(Long patientId) {
+        return !admissionRepository
+                .findByPatientIdAndStatusOrderByAdmissionDateDesc(
+                        Ids.require(patientId, "patientId"), AdmissionStatus.ADMITTED)
+                .isEmpty();
     }
 
     public Invoice getInvoiceById(Long id) {

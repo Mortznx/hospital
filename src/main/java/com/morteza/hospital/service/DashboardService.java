@@ -142,7 +142,7 @@ public class DashboardService {
 
         long patientCount = departmentId == null
                 ? patientRepository.countByActiveTrue()
-                : patientRepository.countWardPatients(departmentId, AdmissionStatus.ADMITTED);
+                : patientRepository.countWardPatients(departmentId, LocalDateTime.now());
         long doctorCount = departmentId == null
                 ? doctorRepository.countByActiveTrue()
                 : doctorRepository.countByActiveTrueAndDepartmentId(departmentId);
