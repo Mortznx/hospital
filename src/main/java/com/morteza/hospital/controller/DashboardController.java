@@ -39,6 +39,8 @@ public class DashboardController {
         } else {
             model.addAttribute("stats", dashboardService.getDashboardStatistics());
         }
+        // پنل ظرفیت تخت‌ها: برای پذیرشِ متصل به بخش فقط همان بخش، وگرنه همه‌ی بخش‌های فعال
+        model.addAttribute("bedPanels", dashboardService.getBedOccupancy(scopeDepartmentId));
         return "dashboard/index";
     }
 

@@ -50,6 +50,101 @@
             </div></div>
         </div>
     </div>
+
+    <!-- ================= پنل ظرفیت تخت‌های بخش‌ها ================= -->
+    <style>
+        .bed-tile {
+            border: 1px solid #e3e9ef;
+            border-radius: .75rem;
+            padding: 1rem 1.1rem;
+            background: #fff;
+        }
+        .bed-ring {
+            --ring-pct: 0;
+            --ring-color: #0d6efd;
+            position: relative;
+            flex: 0 0 auto;
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: conic-gradient(var(--ring-color) calc(var(--ring-pct) * 1%), #e9edf2 0);
+        }
+        .bed-ring::after {
+            content: "";
+            position: absolute;
+            inset: 9px;
+            border-radius: 50%;
+            background: #fff;
+        }
+        @media (max-width: 575.98px) {
+            .bed-ring { width: 62px; height: 62px; }
+            .bed-ring::after { inset: 8px; }
+        }
+    </style>
+
+    <div class="card border-0 shadow-sm mt-3">
+        <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-bold"><i class="bi bi-pie-chart me-1"></i>وضعیت ظرفیت تخت‌های بخش‌ها</span>
+            <span class="text-muted small">درصد اشغال = تخت‌های اشغال‌شده ÷ کل تخت‌های بخش</span>
+        </div>
+        <div class="card-body">
+            <div class="row row-cols-1 row-cols-md-2 g-4"
+                 th:if="${!bedPanels.isEmpty()}"
+                 th:with="palette=${ {'#0d6efd', '#0dcaf0', '#0891b2', '#7c3aed'} }">
+                <div class="col" th:each="p, it : ${bedPanels}"
+                     th:with="color=${palette[it.index % 4]},
+                              load=${p.occupancyPercent >= 85 ? 'text-danger' : (p.occupancyPercent >= 60 ? 'text-warning' : 'text-success')}">
+                    <div class="bed-tile h-100">
+                        <div class="d-flex align-items-center gap-3">
+
+                            <div class="flex-grow-1" style="min-width: 0">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <span class="fw-semibold" th:text="${p.departmentName}">بخش</span>
+                                    <span class="badge rounded-pill text-bg-light border"
+                                          th:text="${p.occupiedBeds} + ' از ' + ${p.totalBeds} + ' تخت'">0 از 0</span>
+                                </div>
+
+                                <div class="d-flex align-items-baseline flex-wrap gap-2 mt-1">
+                                    <span class="fs-4 fw-bold lh-1" th:classappend="${load}">
+                                        <span th:text="${p.occupancyPercent}">0</span>%
+                                    </span>
+                                    <span class="small" th:if="${p.deltaPoints != null}"
+                                          th:classappend="${p.deltaPoints > 0} ? 'text-danger' : (${p.deltaPoints < 0} ? 'text-success' : 'text-muted')">
+                                        نسبت به دیروز
+                                        <span dir="ltr" class="fw-semibold" th:text="${p.deltaText}">+0%</span>
+                                    </span>
+                                    <span class="small text-muted" th:if="${p.deltaPoints == null}">بدون تخت فعال</span>
+                                </div>
+
+                                <div class="text-muted small mt-1">
+                                    آزاد: <span class="fw-semibold" th:text="${p.availableBeds}">0</span>
+                                    <span class="mx-1">·</span>
+                                    در تعمیر: <span class="fw-semibold" th:text="${p.maintenanceBeds}">0</span>
+                                </div>
+                            </div>
+
+                            <div class="bed-ring"
+                                 th:style="'--ring-color:' + ${color} + '; --ring-pct:' + ${p.occupancyPercent}"></div>
+                        </div>
+
+                        <div class="progress mt-3" style="height: 6px"
+                             th:attr="aria-label=${'درصد اشغال ' + p.departmentName}">
+                            <div class="progress-bar" role="progressbar"
+                                 aria-valuemin="0" aria-valuemax="100"
+                                 th:attr="aria-valuenow=${p.occupancyPercent}"
+                                 th:style="'width:' + ${p.occupancyPercent} + '%; background-color:' + ${color}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert-light border mb-0" th:if="${bedPanels.isEmpty()}">
+                <i class="bi bi-info-circle me-1"></i>
+                هنوز بخش/اتاق/تختی ثبت نشده است؛ بعد از تعریف تخت‌ها، میزان اشغال هر بخش همین‌جا نمایش داده می‌شود.
+            </div>
+        </div>
+    </div>
 </main>
 </body>
 </html>

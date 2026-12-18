@@ -98,6 +98,13 @@ public class MedicalRecordService {
         throw new DuplicateResourceException("a medical record already exists for this appointment");
     }
     prescriptionService.createFinalizedWithItems(saved, medicines);
+
+    // ثبت پرونده (و نسخه‌ی همان تراکنش) یعنی بیمار ویزیت شد:
+    // نوبتِ همین پرونده خودکار «انجام‌شده» می‌شود تا از فهرست «ویزیت نشده‌ها»
+    // به «ویزیت شده‌ها» برود و در پایان شیفت «عدم مراجعه» برایش ثبت نشود.
+    if (appointment != null && appointment.getStatus() == AppointmentStatus.CONFIRMED) {
+        appointment.complete();
+    }
     return saved;
 }
     public MedicalRecord getMedicalRecordById(Long id) {

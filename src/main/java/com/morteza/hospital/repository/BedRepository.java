@@ -27,7 +27,28 @@ public interface BedRepository extends JpaRepository<Bed, Long> {
     @EntityGraph(attributePaths = "room")
     List<Bed> findByRoomId(Long roomId);
 
+    /**
+     * ظرفیت تخت‌های هر بخش به تفکیک وضعیت (برای پنل داشبورد)؛ همه‌ی بخش‌ها با یک کوئری.
+     */
+    @Query("""
+            select b.room.department.id as departmentId,
+                   b.status as status,
+                   count(b) as total
+            from Bed b
+            group by b.room.department.id, b.status
+            """)
+    List<DepartmentBedStatusCount> countByDepartmentAndStatus();
+
     @Override
     @EntityGraph(attributePaths = "room")
     List<Bed> findAll();
+
+    /** یک ردیف از شمارش «بخش × وضعیت». */
+    interface DepartmentBedStatusCount {
+        Long getDepartmentId();
+
+        BedStatus getStatus();
+
+        long getTotal();
+    }
 }
