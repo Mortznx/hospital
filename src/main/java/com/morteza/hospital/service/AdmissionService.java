@@ -24,13 +24,19 @@ public class AdmissionService {
     private final AdmissionRepository admissionRepository;
     private final PatientRepository patientRepository;
     private final BedRepository bedRepository;
+    private final InvoiceService invoiceService;
+    private final PatientService patientService;
 
     public AdmissionService(AdmissionRepository admissionRepository,
                             PatientRepository patientRepository,
-                            BedRepository bedRepository) {
+                            BedRepository bedRepository,
+                            InvoiceService invoiceService,
+                            PatientService patientService) {
         this.admissionRepository = admissionRepository;
         this.patientRepository = patientRepository;
         this.bedRepository = bedRepository;
+        this.invoiceService = invoiceService;
+        this.patientService = patientService;
     }
 
     @Transactional
@@ -68,11 +74,20 @@ public class AdmissionService {
         return admissionRepository.findByStatus(AdmissionStatus.ADMITTED);
     }
 
-    /** ثبت ترخیص و آزادسازی تخت در یک تراکنش (Admission.discharge هر دو را انجام می‌دهد). */
+    /**
+     * ثبت ترخیص و آزادسازی تخت در یک تراکنش (Admission.discharge هر دو را انجام می‌دهد).
+     * <p>
+     * پایان مراجعه، همان‌جا کامل می‌شود: صورت‌حسابِ <b>تسویه‌شده</b> بسته می‌شود و اگر بیمار
+     * نه بستریِ فعال و نه نوبتِ آینده داشته باشد، پرونده‌اش <b>غیرفعال</b> می‌شود تا از
+     * «بیماران فعال» بیرون برود. بدون این، ترخیص از صفحه‌ی بستری بیمار را «فعال» باقی می‌گذاشت.
+     */
     @Transactional
     public Admission dischargePatient(Long admissionId) {
         Admission admission = getAdmissionById(admissionId);
         admission.discharge(LocalDateTime.now());
+        Long patientId = admission.getPatient().getId();
+        invoiceService.closePaidInvoicesOf(patientId);
+        patientService.deactivateIfOutOfCare(patientId);
         return admission;
     }
 

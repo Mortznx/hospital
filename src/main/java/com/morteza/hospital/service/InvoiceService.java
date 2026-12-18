@@ -10,7 +10,6 @@ import com.morteza.hospital.entity.Admission;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.repository.AdmissionRepository;
-import com.morteza.hospital.repository.AppointmentRepository;
 import com.morteza.hospital.repository.InvoiceRepository;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.stereotype.Service;
@@ -34,16 +33,16 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final PatientRepository patientRepository;
     private final AdmissionRepository admissionRepository;
-    private final AppointmentRepository appointmentRepository;
+    private final PatientService patientService;
 
     public InvoiceService(InvoiceRepository invoiceRepository,
                           PatientRepository patientRepository,
                           AdmissionRepository admissionRepository,
-                          AppointmentRepository appointmentRepository) {
+                          PatientService patientService) {
         this.invoiceRepository = invoiceRepository;
         this.patientRepository = patientRepository;
         this.admissionRepository = admissionRepository;
-        this.appointmentRepository = appointmentRepository;
+        this.patientService = patientService;
     }
 
     /**
@@ -118,11 +117,23 @@ public class InvoiceService {
         invoice.close();   // صورت‌حساب این مراجعه تمام شد: فقط مشاهده/چاپ
 
         // پرونده از «بیماران فعال» بیرون می‌رود؛ مگر نوبت آینده‌ای داشته باشد که هنوز باید بیاید
-        Patient patient = invoice.getPatient();
-        if (!appointmentRepository.existsUpcomingForPatient(patient.getId(), now)) {
-            patient.deactivate();
-        }
+        patientService.deactivateIfOutOfCare(invoice.getPatient().getId());
         return invoice;
+    }
+
+    /**
+     * بستن صورت‌حساب/صورت‌حساب‌های <b>تسویه‌شده</b>ی بیمار (اگر چنین چیزی هست).
+     * از مسیر ترخیصِ صفحه‌ی بستری صدا زده می‌شود تا نتیجه‌اش با ترخیص از صفحه‌ی
+     * صورت‌حساب یکی باشد. صورت‌حساب تسویه‌نشده دست‌نخورده می‌ماند (بدهی باز است).
+     */
+    @Transactional
+    public void closePaidInvoicesOf(Long patientId) {
+        Long id = Ids.require(patientId, "patientId");
+        for (Invoice invoice : invoiceRepository.findByPatientId(id)) {
+            if (invoice.getStatus() == InvoiceStatus.PAID && !invoice.isClosed()) {
+                invoice.close();
+            }
+        }
     }
 
     /** آیا بیمار در این لحظه بستریِ فعال دارد؟ (برای نمایش دکمه‌ی ترخیص) */
