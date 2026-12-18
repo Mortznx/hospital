@@ -46,7 +46,8 @@ public class MedicineService {
             throw new DuplicateResourceException("a medicine with this name already exists");
         }
         existing.updateMedicineInfo(newName, medicine.getDescription(), medicine.getUnit(),
-                medicine.getManufactureYear(), medicine.getStockQuantity(), medicine.getMedicineType());
+                medicine.getManufactureYear(), medicine.getStockQuantity(), medicine.getMedicineType(),
+                medicine.getPrice());
         try {
             return medicineRepository.saveAndFlush(existing);
         } catch (DataIntegrityViolationException e) {

@@ -1,5 +1,6 @@
 package com.morteza.hospital.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,5 +16,6 @@ public record PrescriptionResponseDTO(
         boolean printed,
         LocalDateTime printedAt,
         String printedBy,
-        List<PrescriptionItemResponseDTO> items) {
+        List<PrescriptionItemResponseDTO> items,
+        BigDecimal totalAmount) {
 }

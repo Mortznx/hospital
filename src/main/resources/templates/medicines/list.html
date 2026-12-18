@@ -16,12 +16,15 @@
 </form>
 <div class="card"><div class="table-responsive">
 <table class="table table-hover align-middle mb-0">
-    <thead class="table-light"><tr><th>نام</th><th>نوع</th><th>واحد</th><th>سال ساخت</th><th>موجودی</th><th>توضیحات</th><th>وضعیت</th><th class="text-end">عملیات</th></tr></thead>
+    <thead class="table-light"><tr><th>نام</th><th>نوع</th><th>واحد</th><th class="text-end">قیمت واحد (تومان)</th><th>سال ساخت</th><th>موجودی</th><th>توضیحات</th><th>وضعیت</th><th class="text-end">عملیات</th></tr></thead>
     <tbody>
     <tr th:each="m : ${medicines}">
         <td class="fw-semibold" th:text="${m.name}">نام</td>
         <td th:text="#{|medicineType.${m.medicineType}|}">نوع</td>
         <td th:text="${m.unit}">قرص</td>
+        <td class="text-end fw-semibold">
+            <span th:replace="~{fragments/ui :: money(${m.price})}"></span>
+        </td>
         <td class="text-center" th:text="${m.manufactureYear} ?: '—'">2025</td>
         <td class="text-center"><span class="badge" th:classappend="${m.stockQuantity > 10} ? 'text-bg-light border' : 'text-bg-danger'" th:text="${m.stockQuantity}">0</span></td>
         <td th:text="${m.description} ?: '—'">—</td>
@@ -32,7 +35,7 @@
             <form th:replace="~{fragments/ui :: post(${(me.admin or me.pharmacy) and !m.active}, @{/medicines/{id}/activate(id=${m.id})}, 'bi-check-circle', 'فعال', 'btn-outline-success', null)}"></form>
         </td>
     </tr>
-    <th:block th:if="${#lists.isEmpty(medicines)}"><tr th:replace="~{fragments/ui :: empty(8, 'دارویی پیدا نشد.')}"></tr></th:block>
+    <th:block th:if="${#lists.isEmpty(medicines)}"><tr th:replace="~{fragments/ui :: empty(9, 'دارویی پیدا نشد.')}"></tr></th:block>
     </tbody>
 </table></div></div>
 </main>

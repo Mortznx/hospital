@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -73,7 +74,7 @@ public class MedicineController {
                 .sorted(Comparator.comparing(Medicine::getName))
                 .limit(8)
                 .map(m -> new MedicineSearchResult(m.getId(), m.getName(),
-                        m.getMedicineType().name(), m.getUnit(), m.getStockQuantity()))
+                        m.getMedicineType().name(), m.getUnit(), m.getStockQuantity(), m.getPrice()))
                 .toList();
     }
 
@@ -81,7 +82,8 @@ public class MedicineController {
     @PreAuthorize(CAN_MODIFY)
     public String showCreateForm(Model model) {
         model.addAttribute("medicine",
-                new MedicineDTO(null, null, null, null, LocalDate.now().getYear(), 0, MedicineType.OTHER, null));
+                new MedicineDTO(null, null, null, null, LocalDate.now().getYear(), 0,
+                        MedicineType.OTHER, BigDecimal.ZERO, null));
         model.addAttribute("medicineTypes", MedicineType.values());
         model.addAttribute("editMode", false);
         model.addAttribute("medicineTypes", MedicineType.values());

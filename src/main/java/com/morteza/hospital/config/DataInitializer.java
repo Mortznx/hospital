@@ -41,7 +41,7 @@ public class DataInitializer implements ApplicationRunner {
     }
 
     private record SampleMedicine(String name, String description, String unit,
-                                 MedicineType type, int stock) {
+                                 MedicineType type, int stock, String price) {
     }
 
     private static final List<SampleDepartment> SAMPLE_DEPARTMENTS = List.of(
@@ -52,15 +52,15 @@ public class DataInitializer implements ApplicationRunner {
             new SampleDepartment("ارتوپدی", "تشخیص و درمان بیماری‌های استخوان و مفاصل"));
 
     private static final List<SampleMedicine> SAMPLE_MEDICINES = List.of(
-            new SampleMedicine("استامینوفن ۵۰۰ میلی‌گرم", "مسکن و تب‌بر", "قرص", MedicineType.TABLET, 500),
-            new SampleMedicine("ایبوپروفن ۴۰۰ میلی‌گرم", "ضدالتهاب غیراستروئیدی", "قرص", MedicineType.TABLET, 400),
-            new SampleMedicine("آموکسی‌سیلین ۵۰۰ میلی‌گرم", "آنتی‌بیوتیک", "کپسول", MedicineType.CAPSULE, 300),
-            new SampleMedicine("امپرازول ۲۰ میلی‌گرم", "کاهنده‌ی ترشح اسید معده", "کپسول", MedicineType.CAPSULE, 300),
-            new SampleMedicine("متفورمین ۵۰۰ میلی‌گرم", "کاهنده‌ی قند خون", "قرص", MedicineType.TABLET, 300),
-            new SampleMedicine("دیکلوفناک ۷۵ میلی‌گرم", "ضدالتهاب و مسکن", "آمپول", MedicineType.INJECTION, 100),
-            new SampleMedicine("سرم نمکی ۰٫۹٪", "محلول وریدی", "کیسه", MedicineType.OTHER, 80),
-            new SampleMedicine("شربت سرماخوردگی بزرگسالان", "ضدسرفه و خلط‌آور", "شیشه", MedicineType.SYRUP, 60),
-            new SampleMedicine("پماد سیدالامل", "ضدعفونی و ترمیم زخم", "تیوب", MedicineType.OINTMENT, 70));
+            new SampleMedicine("استامینوفن ۵۰۰ میلی‌گرم", "مسکن و تب‌بر", "قرص", MedicineType.TABLET, 500, "1500"),
+            new SampleMedicine("ایبوپروفن ۴۰۰ میلی‌گرم", "ضدالتهاب غیراستروئیدی", "قرص", MedicineType.TABLET, 400, "2000"),
+            new SampleMedicine("آموکسی‌سیلین ۵۰۰ میلی‌گرم", "آنتی‌بیوتیک", "کپسول", MedicineType.CAPSULE, 300, "4500"),
+            new SampleMedicine("امپرازول ۲۰ میلی‌گرم", "کاهنده‌ی ترشح اسید معده", "کپسول", MedicineType.CAPSULE, 300, "3200"),
+            new SampleMedicine("متفورمین ۵۰۰ میلی‌گرم", "کاهنده‌ی قند خون", "قرص", MedicineType.TABLET, 300, "1800"),
+            new SampleMedicine("دیکلوفناک ۷۵ میلی‌گرم", "ضدالتهاب و مسکن", "آمپول", MedicineType.INJECTION, 100, "9000"),
+            new SampleMedicine("سرم نمکی ۰٫۹٪", "محلول وریدی", "کیسه", MedicineType.OTHER, 80, "35000"),
+            new SampleMedicine("شربت سرماخوردگی بزرگسالان", "ضدسرفه و خلط‌آور", "شیشه", MedicineType.SYRUP, 60, "28000"),
+            new SampleMedicine("پماد سیدالامل", "ضدعفونی و ترمیم زخم", "تیوب", MedicineType.OINTMENT, 70, "41000"));
 
     private final UserService userService;
     private final DepartmentService departmentService;
@@ -94,7 +94,8 @@ public class DataInitializer implements ApplicationRunner {
             SAMPLE_MEDICINES.forEach(m -> createIfAbsent("medicine " + m.name(),
                     () -> medicineService.createMedicine(
                             new Medicine(m.name(), m.description(), m.unit(),
-                                    LocalDate.now().getYear(), m.stock(), m.type()))));
+                                    LocalDate.now().getYear(), m.stock(), m.type(),
+                                    new java.math.BigDecimal(m.price())))));
         }
     }
 

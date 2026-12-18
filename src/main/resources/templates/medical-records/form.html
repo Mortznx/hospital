@@ -175,11 +175,16 @@
                 `<button type="button" class="list-group-item list-group-item-action med-pick small"
                          data-id="${m.id}" data-name="${escapeHtml(m.name)}">
                     ${escapeHtml(m.name)}
-                    <span class="text-muted">(مانده: ${m.stockQuantity} ${escapeHtml(m.unit || '')})</span>
+                    <span class="text-muted">(مانده: ${m.stockQuantity} ${escapeHtml(m.unit || '')} — قیمت: ${formatPrice(m.price)} تومان)</span>
                  </button>`).join('');
         } catch (err) {
             box.innerHTML = '<div class="list-group-item small text-danger">خطا در جستجو</div>';
         }
+    }
+
+    function formatPrice(v) {
+        const n = Number(v || 0);
+        return n.toLocaleString('fa-IR');
     }
 
     function escapeHtml(s) {

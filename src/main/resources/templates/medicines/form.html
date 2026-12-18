@@ -13,6 +13,14 @@
             <div th:replace="~{fragments/form :: input('سال ساخت (میلادی)', 'manufactureYear', 'number', false)}"></div>
             <div th:replace="~{fragments/form :: input('موجودی (تعداد)', 'stockQuantity', 'number', false)}"></div>
             <div class="col-md-6">
+                <label class="form-label" for="price">قیمت هر واحد (تومان)</label>
+                <input class="form-control" type="number" step="0.01" min="0" id="price"
+                       th:field="*{price}" placeholder="مثلاً 1500"
+                       th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{price}"></div>
+                <div class="form-text">هزینه‌ی هر واحد از این دارو؛ مبنای محاسبه‌ی مبلغ نسخه.</div>
+            </div>
+            <div class="col-md-6">
                 <label class="form-label" for="medicineType">نوع دارو</label>
                 <select class="form-select" th:field="*{medicineType}" id="medicineType"
                         th:classappend="${#fields.hasErrors('medicineType')} ? 'is-invalid'">

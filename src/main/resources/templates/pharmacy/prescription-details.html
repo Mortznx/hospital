@@ -39,7 +39,8 @@
     <div class="table-responsive">
         <table class="table table-bordered align-middle mb-0">
             <thead class="table-light"><tr>
-                <th>#</th><th>دارو</th><th>نوع</th><th>واحد</th><th class="text-center">تعداد</th><th>توضیحات</th>
+                <th>#</th><th>دارو</th><th>نوع</th><th>واحد</th><th class="text-center">تعداد</th>
+                <th class="text-end">قیمت واحد (تومان)</th><th class="text-end">مبلغ</th><th>توضیحات</th>
             </tr></thead>
             <tbody>
             <tr th:each="item, st : ${prescription.items}">
@@ -48,9 +49,18 @@
                 <td th:text="#{|medicineType.${item.medicineType}|}"></td>
                 <td th:text="${item.medicineUnit}"></td>
                 <td class="text-center" th:text="${item.quantity}"></td>
+                <td class="text-end"><span th:replace="~{fragments/ui :: money(${item.unitPrice})}"></span></td>
+                <td class="text-end fw-semibold"><span th:replace="~{fragments/ui :: money(${item.totalPrice})}"></span></td>
                 <td th:text="${item.instructions}"></td>
             </tr>
             </tbody>
+            <tfoot>
+            <tr class="table-light">
+                <th colspan="6" class="text-end">جمع هزینه‌ی داروها</th>
+                <th class="text-end"><span th:replace="~{fragments/ui :: money(${prescription.totalAmount})}"></span></th>
+                <th></th>
+            </tr>
+            </tfoot>
         </table>
     </div>
 </div>
