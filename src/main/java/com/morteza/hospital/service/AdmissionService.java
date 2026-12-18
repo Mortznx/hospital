@@ -86,7 +86,7 @@ public class AdmissionService {
         Admission admission = getAdmissionById(admissionId);
         admission.discharge(LocalDateTime.now());
         Long patientId = admission.getPatient().getId();
-        invoiceService.closePaidInvoicesOf(patientId);
+        invoiceService.closePaidInvoicesIfOutOfCare(patientId);
         patientService.deactivateIfOutOfCare(patientId);
         return admission;
     }

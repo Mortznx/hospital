@@ -110,8 +110,11 @@ public class InvoiceController {
     private void populateInvoiceModel(Long id, Model model) {
         InvoiceResponseDTO invoice = invoiceMapper.toResponse(invoiceService.getInvoiceById(id));
         model.addAttribute("invoice", invoice);
-        // دکمه‌ی ترخیص فقط برای بیمارِ بستریِ همین لحظه معنی دارد
-        model.addAttribute("patientAdmitted", invoiceService.hasActiveAdmission(invoice.patientId()));
+        // دکمه‌ی ترخیص: صورت‌حساب تسویه‌شده + بیمارِ هنوز بستری
+        boolean patientAdmitted = invoiceService.hasActiveAdmission(invoice.patientId());
+        model.addAttribute("patientAdmitted", patientAdmitted);
+        model.addAttribute("canDischarge",
+                invoice.status() == InvoiceStatus.PAID && patientAdmitted);
         model.addAttribute("itemForm", new InvoiceItemDTO(null, 1, null));   // تعداد پیش‌فرض ۱
     }
 

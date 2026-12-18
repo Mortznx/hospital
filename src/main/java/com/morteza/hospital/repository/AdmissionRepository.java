@@ -61,7 +61,6 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
      * List است نه Optional: اگر داده‌ی قدیمی چند بستری فعال برای یک بیمار داشته باشد،
      * خواندن با Optional خطای «نتیجه‌ی چندگانه» می‌داد.
      */
-    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
     List<Admission> findByPatientIdAndStatusOrderByAdmissionDateDesc(Long patientId,
                                                                      AdmissionStatus status);
 

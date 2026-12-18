@@ -12,8 +12,8 @@
         <a th:if="${invoice.payable}" th:href="@{/payments/new(invoiceId=${invoice.id})}" class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>پرداخت</a>
         <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' and !#lists.isEmpty(invoice.items)}, @{/invoices/{id}/issue(id=${invoice.id})}, 'bi-send-check', 'صدور صورت‌حساب', 'btn-primary', 'بعد از صدور، اقلام قابل ویرایش نیستند. ادامه می‌دهید؟')}"></form>
         <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' or invoice.status.name() == 'ISSUED'}, @{/invoices/{id}/cancel(id=${invoice.id})}, 'bi-x-circle', 'لغو', 'btn-outline-danger', 'صورت‌حساب لغو شود؟')}"></form>
-        <!-- ترخیص فقط بعد از تسویه‌ی کامل و فقط برای بیمارِ بستریِ همین لحظه -->
-        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'PAID' and invoice.closedAt == null and patientAdmitted}, @{/invoices/{id}/discharge(id=${invoice.id})}, 'bi-box-arrow-right', 'ترخیص بیمار', 'btn-success', 'بیمار ترخیص شود؟ تخت آزاد می‌شود و از فهرست بستری بخش خارج می‌شود.')}"></form>
+        <!-- ترخیص: فقط صورت‌حساب تسویه‌شده و بیمارِ هنوز بستری (برای ترخیص‌شده نمایش داده نمی‌شود) -->
+        <form th:replace="~{fragments/ui :: post(${canDischarge}, @{/invoices/{id}/discharge(id=${invoice.id})}, 'bi-box-arrow-right', 'ترخیص بیمار', 'btn-success', 'بیمار ترخیص شود؟ تخت آزاد می‌شود و از فهرست بستری بخش خارج می‌شود.')}"></form>
     </div>
 </div>
 <p>بیمار: <a th:href="@{/patients/{id}(id=${invoice.patientId})}" th:text="${invoice.patientName}"></a>
@@ -27,17 +27,15 @@
         تاریخ بسته‌شدن: <span th:replace="~{fragments/ui :: datetime(${invoice.closedAt})}"></span>
     </div>
 </div>
-<div class="alert alert-success py-2 no-print"
-     th:if="${invoice.status.name() == 'PAID' and invoice.closedAt == null and patientAdmitted}">
+<div class="alert alert-success py-2 no-print" th:if="${canDischarge}">
     <i class="bi bi-check2-circle me-1"></i>
-    این صورت‌حساب تسویه شده است. اگر بیمار بستری است، با دکمه‌ی «ترخیص بیمار» ترخیصش کن؛
+    این صورت‌حساب تسویه شده و بیمار هنوز بستری است؛ با دکمه‌ی «ترخیص بیمار» ترخیصش کن.
     صورت‌حساب پرداخت‌شده در فهرست صورت‌حساب‌ها باقی می‌ماند.
 </div>
-<div class="alert alert-light border py-2 no-print"
-     th:if="${invoice.status.name() == 'PAID' and invoice.closedAt == null and !patientAdmitted}">
-    <i class="bi bi-info-circle me-1"></i>
-    این بیمار در این لحظه بستری نیست؛ برای خدمات جدید، صورت‌حساب تازه باز می‌شود
-    (مراجعه‌ی بعدی) و همین سند پرداخت‌شده برای تاریخچه می‌ماند.
+<div class="alert alert-secondary py-2 no-print"
+     th:if="${invoice.status.name() == 'PAID' and !patientAdmitted and invoice.closedAt == null}">
+    <i class="bi bi-person-check me-1"></i>
+    بیمار ترخیص شده است؛ دکمه‌ی ترخیص برای این صورت‌حساب نمایش داده نمی‌شود.
 </div>
 <div class="alert alert-light border py-2 no-print"
      th:if="${invoice.status.name() != 'PAID' and invoice.status.name() != 'CANCELLED'}">

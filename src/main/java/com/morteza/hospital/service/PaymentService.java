@@ -20,10 +20,14 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final InvoiceRepository invoiceRepository;
+    private final InvoiceService invoiceService;
 
-    public PaymentService(PaymentRepository paymentRepository, InvoiceRepository invoiceRepository) {
+    public PaymentService(PaymentRepository paymentRepository,
+                          InvoiceRepository invoiceRepository,
+                          InvoiceService invoiceService) {
         this.paymentRepository = paymentRepository;
         this.invoiceRepository = invoiceRepository;
+        this.invoiceService = invoiceService;
     }
 
     @Transactional
@@ -45,11 +49,15 @@ public class PaymentService {
 
         // وضعیت صورت‌حساب (نه DRAFT/PAID/CANCELLED)، سقف مبلغ باقی‌مانده و به‌روزرسانی وضعیت
         invoice.addPayment(payment);
+        Payment saved;
         try {
-            return paymentRepository.save(payment);
+            saved = paymentRepository.save(payment);
         } catch (DataIntegrityViolationException e) {
             throw new DuplicateResourceException("a payment with this transaction reference already exists");
         }
+        // اگر بیمار قبلاً ترخیص شده و این پرداخت، صورت‌حساب را تسویه کرد: مراجعه تمام است
+        invoiceService.closePaidInvoicesIfOutOfCare(invoice.getPatient().getId());
+        return saved;
     }
 
     public Payment getPaymentById(Long id) {
