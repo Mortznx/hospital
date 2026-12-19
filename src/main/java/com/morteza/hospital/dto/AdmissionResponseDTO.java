@@ -17,5 +17,8 @@ public record AdmissionResponseDTO(
         LocalDateTime dischargeDate,
         String admissionReason,
         AdmissionStatus status,
-        Duration stayDuration) {
+        Duration stayDuration,
+        /* پرستار مسئول؛ ممکن است null باشد */
+        Long nurseId,
+        String nurseName) {
 }

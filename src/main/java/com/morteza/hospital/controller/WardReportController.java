@@ -23,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.security.NurseAccessGuard;
 
 @Controller
 @RequestMapping("/ward-reports")
@@ -31,18 +32,21 @@ public class WardReportController {
     /** ثبت گزارش: فقط مدیر و مسئول بخش (پذیرش). */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
     /** مشاهده: کادر بالینی. */
-    private static final String CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
+    private static final String CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final WardReportService wardReportService;
     private final PatientService patientService;
     private final PatientMapper patientMapper;
+    private final NurseAccessGuard nurseAccessGuard;
 
     public WardReportController(WardReportService wardReportService,
                                 PatientService patientService,
-                                PatientMapper patientMapper) {
+                                PatientMapper patientMapper,
+                                NurseAccessGuard nurseAccessGuard) {
         this.wardReportService = wardReportService;
         this.patientService = patientService;
         this.patientMapper = patientMapper;
+        this.nurseAccessGuard = nurseAccessGuard;
     }
 
     @InitBinder
@@ -93,8 +97,13 @@ public class WardReportController {
 
     @GetMapping("/{id}")
     @PreAuthorize(CLINICAL)
-    public String showDetails(@PathVariable Long id, Model model) {
-        model.addAttribute("report", wardReportService.getById(id));
+    public String showDetails(@PathVariable Long id,
+                              @AuthenticationPrincipal CustomUserDetails me,
+                              Model model) {
+        var report = wardReportService.getById(id);
+        // پرستار: گزارش‌های بخش را می‌خواند، ولی فقط برای بیمارانِ خودش
+        nurseAccessGuard.assertCanSeePatient(me, report.patientId());
+        model.addAttribute("report", report);
         return "ward-reports/details";
     }
 }

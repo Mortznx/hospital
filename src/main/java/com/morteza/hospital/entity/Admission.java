@@ -24,6 +24,14 @@ public class Admission {
     @JoinColumn(name = "bed_id", nullable = false)
     private Bed bed;
 
+    /**
+     * پرستار مسئول این بستری؛ پذیرش هنگام بستری از میان پرستارانِ فعالِ بخشِ همین تخت
+     * انتخاب می‌کند. ممکن است خالی باشد (بستری‌های قدیمی یا بدون انتخاب پرستار).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "nurse_id")
+    private Nurse nurse;
+
     @Column(name = "admission_date", nullable = false, updatable = false)
     private LocalDateTime admissionDate;
 
@@ -84,6 +92,26 @@ public class Admission {
         this.bed = newBed;
     }
 
+    /** تعیین/تغییر پرستار مسئول؛ فقط برای بستریِ فعال معنا دارد. */
+    public void assignNurse(Nurse nurse) {
+        requireAdmitted();
+        if (nurse == null) {
+            throw new IllegalArgumentException("nurse must not be null");
+        }
+        if (!nurse.isActive()) {
+            throw new IllegalArgumentException("nurse is not active");
+        }
+        this.nurse = nurse;
+    }
+
+    public void clearNurse() {
+        this.nurse = null;
+    }
+
+    public boolean hasNurse() {
+        return nurse != null;
+    }
+
     /** مدت بستری؛ برای بستری جاری تا همین لحظه محاسبه می‌شود. */
     public Duration getStayDuration() {
         LocalDateTime end = (dischargeDate != null) ? dischargeDate : LocalDateTime.now();
@@ -101,6 +129,7 @@ public class Admission {
     public Long getId() { return id; }
     public Patient getPatient() { return patient; }
     public Bed getBed() { return bed; }
+    public Nurse getNurse() { return nurse; }
     public LocalDateTime getAdmissionDate() { return admissionDate; }
     public LocalDateTime getDischargeDate() { return dischargeDate; }
     public String getAdmissionReason() { return admissionReason; }

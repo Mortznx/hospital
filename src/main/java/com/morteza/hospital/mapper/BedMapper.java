@@ -8,7 +8,11 @@ import org.springframework.stereotype.Component;
 public class BedMapper {
 
     public BedDTO toDto(Bed b) {
-        return new BedDTO(b.getId(), b.getBedNumber(),
-                b.getRoom().getId(), b.getRoom().getRoomNumber(), b.getStatus());
+        var room = b.getRoom();
+        var department = (room != null) ? room.getDepartment() : null;
+        return new BedDTO(b.getId(), b.getBedNumber(), room.getId(), room.getRoomNumber(),
+                (department != null) ? department.getId() : null,
+                (department != null) ? department.getName() : null,
+                b.getStatus());
     }
 }

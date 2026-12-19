@@ -80,7 +80,8 @@
         <td><span th:replace="~{fragments/ui :: money(${it.unitPrice})}"></span></td>
         <td><span th:replace="~{fragments/ui :: money(${it.totalPrice})}"></span></td>
         <td class="no-print text-end">
-            <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT'}, @{/invoices/{i}/items/{it}/remove(i=${invoice.id}, it=${it.id})}, 'bi-trash', 'حذف', 'btn-outline-danger', 'این قلم حذف شود؟')}"></form>
+            <!-- حذف قلم فقط با مدیر سیستم است؛ حسابدار و پذیرش این دکمه را نمی‌بینند -->
+            <form th:replace="~{fragments/ui :: post(${me.admin and invoice.status.name() == 'DRAFT'}, @{/invoices/{i}/items/{it}/remove(i=${invoice.id}, it=${it.id})}, 'bi-trash', 'حذف', 'btn-outline-danger', 'این قلم حذف شود؟')}"></form>
         </td>
     </tr>
     <th:block th:if="${#lists.isEmpty(invoice.items)}"><tr th:replace="~{fragments/ui :: empty(5, 'قلمی ثبت نشده است.')}"></tr></th:block>

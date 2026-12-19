@@ -127,6 +127,41 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
                                      @Param("q") String q,
                                      Pageable pageable);
 
+    // ---------- نمای «پرستار» ----------
+
+    /**
+     * بیمارانِ یک پرستار: بیمارانی که <b>بستریِ فعال</b>شان به این پرستار سپرده شده است.
+     * فقط همین مجموعه در صفحه‌ی بیماران به پرستار نشان داده می‌شود؛ سابقه‌ی بستری/پرونده‌ی
+     * هر بیمار از صفحه‌ی جزئیاتِ خودش در دسترس است.
+     *
+     * @param q اگر خالی/null باشد فیلتری روی نام اعمال نمی‌شود
+     */
+    @Query(value = """
+            select distinct p from Patient p
+            where exists (select 1 from Admission a
+                          where a.patient = p
+                            and a.nurse.id = :nurseId
+                            and a.status = com.morteza.hospital.enums.AdmissionStatus.ADMITTED)
+              and (:q is null or :q = ''
+                   or lower(p.lastName) like lower(concat('%', :q, '%'))
+                   or lower(p.firstName) like lower(concat('%', :q, '%'))
+                   or lower(p.patientCode) like lower(concat('%', :q, '%')))
+            """,
+           countQuery = """
+            select count(distinct p) from Patient p
+            where exists (select 1 from Admission a
+                          where a.patient = p
+                            and a.nurse.id = :nurseId
+                            and a.status = com.morteza.hospital.enums.AdmissionStatus.ADMITTED)
+              and (:q is null or :q = ''
+                   or lower(p.lastName) like lower(concat('%', :q, '%'))
+                   or lower(p.firstName) like lower(concat('%', :q, '%'))
+                   or lower(p.patientCode) like lower(concat('%', :q, '%')))
+            """)
+    Page<Patient> findNursePatients(@Param("nurseId") Long nurseId,
+                                    @Param("q") String q,
+                                    Pageable pageable);
+
     @Query("""
             select count(distinct p) from Patient p
             where (exists (select 1 from Admission a

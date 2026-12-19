@@ -88,9 +88,10 @@
                        th:href="@{/admissions/new(patientId=${patient.id}, from='patients')}"><i class="bi bi-hospital me-2"></i>بستری</a>
                     <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
                        th:href="@{/appointments(patientId=${patient.id}, from='patients')}"><i class="bi bi-calendar-check me-2"></i>نوبت‌های بیمار</a>
-                    <a th:if="${me.frontDesk or me.doctor}" class="list-group-item list-group-item-action"
+                    <!-- پرستار: سابقه‌ی بستری و پرونده/گزارش‌ها را فقط می‌خواند (بدون ثبت/ویرایش) -->
+                    <a th:if="${me.frontDesk or me.doctor or me.nurse}" class="list-group-item list-group-item-action"
                        th:href="@{/admissions(patientId=${patient.id}, from='patients')}"><i class="bi bi-clock-history me-2"></i>سابقه‌ی بستری</a>
-                    <a th:if="${me.clinical}" class="list-group-item list-group-item-action"
+                    <a th:if="${me.clinical or me.nurse}" class="list-group-item list-group-item-action"
                        th:href="@{/medical-records(patientId=${patient.id})}"><i class="bi bi-journal-medical me-2"></i>پرونده‌ها و گزارش‌ها</a>
                     <a th:if="${me.frontDesk}" class="list-group-item list-group-item-action"
                        th:href="@{/ward-reports/new(patientId=${patient.id})}"><i class="bi bi-clipboard-plus me-2"></i>ثبت گزارش بخش</a>
@@ -109,5 +110,5 @@
         </div>
     </div>
 </main>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c671c1b96e3b72',t:'MTc5NzY4MzY5Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c671c1b96e3b72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

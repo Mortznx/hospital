@@ -14,6 +14,8 @@ public class AdmissionMapper {
                 a.getId(), a.getPatient().getId(), a.getPatient().getFullName(), a.getPatient().getPatientCode(),
                 bed.getId(), bed.getBedNumber(), bed.getRoom().getRoomNumber(),
                 a.getAdmissionDate(), a.getDischargeDate(), a.getAdmissionReason(),
-                a.getStatus(), a.getStayDuration());
+                a.getStatus(), a.getStayDuration(),
+                (a.getNurse() != null) ? a.getNurse().getId() : null,
+                (a.getNurse() != null) ? a.getNurse().getFullName() : null);
     }
 }

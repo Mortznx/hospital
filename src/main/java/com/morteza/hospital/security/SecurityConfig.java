@@ -27,6 +27,7 @@ public class SecurityConfig {
         String doctor = UserRole.DOCTOR.name();
         String accountant = UserRole.ACCOUNTANT.name();
         String pharmacy = UserRole.PHARMACY.name();
+        String nurse = UserRole.NURSE.name();
 
         http
             .authorizeHttpRequests(auth -> auth
@@ -41,17 +42,17 @@ public class SecurityConfig {
                 .requestMatchers("/payments/**", "/invoices/**", "/reports/**")
                     .hasAnyRole(admin, accountant)
 
-                // پرونده‌ی پزشکی: مدیر/پزشک کامل؛ پذیرش فقط مشاهده (بدون ویرایش/ساخت/نسخه)
+                // پرونده‌ی پزشکی: مدیر/پزشک کامل؛ پذیرش و پرستار فقط مشاهده (بدون ویرایش/ساخت/نسخه)
                 .requestMatchers("/medical-records/new").hasAnyRole(admin, doctor)
                 .requestMatchers(HttpMethod.GET, "/medical-records", "/medical-records/*")
-                    .hasAnyRole(admin, receptionist, doctor)
+                    .hasAnyRole(admin, receptionist, doctor, nurse)
                 .requestMatchers(HttpMethod.POST, "/medical-records").hasAnyRole(admin, doctor)
                 .requestMatchers(HttpMethod.POST, "/medical-records/*").hasAnyRole(admin, doctor)
 
                 // گزارش بخش: مدیر + مسئول بخش (پذیرش) ثبت می‌کنند؛ مشاهده برای کادر بالینی
                 .requestMatchers("/ward-reports/new").hasAnyRole(admin, receptionist)
                 .requestMatchers(HttpMethod.POST, "/ward-reports").hasAnyRole(admin, receptionist)
-                .requestMatchers("/ward-reports/**").hasAnyRole(admin, receptionist, doctor)
+                .requestMatchers("/ward-reports/**").hasAnyRole(admin, receptionist, doctor, nurse)
 
                 // نسخه و پرونده: فقط مدیر و پزشک
                 .requestMatchers("/prescriptions/**", "/medical-records/**")
@@ -63,6 +64,12 @@ public class SecurityConfig {
 
                 // ثبت و تغییر بیمار فقط مدیر و پذیرش
                 .requestMatchers(HttpMethod.POST, "/patients/**").hasAnyRole(admin, receptionist)
+
+                // پرستار: فقط فهرست/جزئیات بیماران و مشاهده‌ی بستری‌های همان بیماران
+                // (محدودیت «فقط بیماران خودش» در NurseAccessGuard اعمال می‌شود)
+                .requestMatchers(HttpMethod.GET, "/patients", "/patients/*",
+                        "/admissions", "/admissions/*")
+                    .hasAnyRole(admin, receptionist, doctor, nurse)
 
                 // کادر بالینی و پذیرش
                 .requestMatchers("/patients/**", "/doctors/**", "/departments/**", "/rooms/**",

@@ -23,8 +23,13 @@
                     <i class="bi bi-hospital"></i> سامانه بیمارستان
                 </div>
                 <ul class="nav flex-column">
-                    <li th:if="${!me.pharmacy}"><a class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"
+                    <li th:if="${!me.pharmacy and !me.nurse}"><a class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"
                        th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> داشبورد</a></li>
+
+                    <!-- پرستار: فقط صفحه‌ی بیمارانِ خودش -->
+                    <li class="sidebar-heading" th:if="${me.nurse}">پرستاری</li>
+                    <li th:if="${me.nurse}"><a class="nav-link" th:classappend="${active == 'patients'} ? 'active'"
+                       th:href="@{/patients}"><i class="bi bi-people"></i> بیماران من</a></li>
 
                     <!-- داروخانه: فقط داروها و نسخه‌های تجویزی -->
                     <li class="sidebar-heading" th:if="${me.pharmacy}">داروخانه</li>
@@ -133,5 +138,5 @@ document.addEventListener('submit', function (e) {
     if (m && !window.confirm(m)) { e.preventDefault(); }
 });
 </script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c66f3bdc443b72',t:'MTc5NzY4MzU5Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c66f3bdc443b72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

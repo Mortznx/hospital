@@ -19,6 +19,7 @@ import com.morteza.hospital.dto.MedRowDTO;
 import com.morteza.hospital.service.MedicineService;
 import com.morteza.hospital.enums.UserRole;
 import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.security.NurseAccessGuard;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -47,7 +48,7 @@ public class MedicalRecordController {
     /** ثبت پرونده و همه‌ی عملیات نسخه: فقط مدیر و پزشک. */
     private static final String MEDICAL = "hasAnyRole('ADMIN','DOCTOR')";
     /** مشاهده‌ی پرونده‌های پزشکی: مدیر، پذیرش و پزشک. */
-    private static final String MEDICAL_CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
+    private static final String MEDICAL_CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final MedicalRecordService medicalRecordService;
     private final PrescriptionService prescriptionService;
@@ -59,6 +60,7 @@ public class MedicalRecordController {
     private final PrescriptionMapper prescriptionMapper;
     private final PatientMapper patientMapper;
     private final DoctorMapper doctorMapper;
+    private final NurseAccessGuard nurseAccessGuard;
 
     public MedicalRecordController(MedicalRecordService medicalRecordService,
                                    PrescriptionService prescriptionService,
@@ -69,7 +71,8 @@ public class MedicalRecordController {
                                    MedicalRecordMapper medicalRecordMapper,
                                    PrescriptionMapper prescriptionMapper,
                                    PatientMapper patientMapper,
-                                   DoctorMapper doctorMapper) {
+                                   DoctorMapper doctorMapper,
+                                   NurseAccessGuard nurseAccessGuard) {
         this.medicalRecordService = medicalRecordService;
         this.prescriptionService = prescriptionService;
         this.wardReportService = wardReportService;
@@ -80,6 +83,7 @@ public class MedicalRecordController {
         this.prescriptionMapper = prescriptionMapper;
         this.patientMapper = patientMapper;
         this.doctorMapper = doctorMapper;
+        this.nurseAccessGuard = nurseAccessGuard;
     }
 
     @InitBinder
@@ -91,7 +95,11 @@ public class MedicalRecordController {
 
     @GetMapping
     @PreAuthorize(MEDICAL_CLINICAL)
-    public String listPatientRecords(@RequestParam Long patientId, Model model) {
+    public String listPatientRecords(@RequestParam Long patientId,
+                                     @AuthenticationPrincipal CustomUserDetails me,
+                                     Model model) {
+        // پرستار (فقط خواندن) و فقط برای بیمارانِ خودش
+        nurseAccessGuard.assertCanSeePatient(me, patientId);
         model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(patientId)));
         List<RecordListItem> entries = new ArrayList<>();
         medicalRecordService.getPatientMedicalHistory(patientId).stream()
@@ -108,8 +116,11 @@ public class MedicalRecordController {
 
     @GetMapping("/{id}")
     @PreAuthorize(MEDICAL_CLINICAL)
-    public String showRecordDetails(@PathVariable Long id, Model model) {
+    public String showRecordDetails(@PathVariable Long id,
+                                    @AuthenticationPrincipal CustomUserDetails me,
+                                    Model model) {
         MedicalRecord medicalRecord = medicalRecordService.getMedicalRecordById(id);
+        nurseAccessGuard.assertCanSeePatient(me, medicalRecord.getPatient().getId());
         model.addAttribute("recordForm", medicalRecordMapper.toForm(medicalRecord));
         populateDetails(model, medicalRecord);
         return "medical-records/details";

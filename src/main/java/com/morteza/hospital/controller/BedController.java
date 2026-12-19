@@ -108,7 +108,7 @@ public class BedController {
                     "برای ثبت تخت ابتدا اتاق را از فهرست انتخاب کنید.");
             return "redirect:/rooms";
         }
-        model.addAttribute("bedForm", new BedDTO(null, null, roomId, null, null));
+        model.addAttribute("bedForm", new BedDTO(null, null, roomId, null, null, null, null));
         populateCreateForm(model, roomId);
         return "beds/form";
     }

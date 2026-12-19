@@ -136,6 +136,16 @@ public class PatientService {
         return patientRepository.searchWardPatients(departmentId, LocalDateTime.now(), query.trim(), pageable);
     }
 
+    /**
+     * بیمارانِ یک پرستار: فقط بیمارانی که بستریِ فعالشان به این پرستار سپرده شده است.
+     * جست‌وجو (q) اختیاری است و روی نام/نام خانوادگی/کد بیمار اعمال می‌شود.
+     */
+    public Page<Patient> getNursePatients(Long nurseId, String query, Pageable pageable) {
+        Ids.require(nurseId, "nurseId");
+        String q = (query == null) ? null : query.trim();
+        return patientRepository.findNursePatients(nurseId, q, pageable);
+    }
+
     // ---------- فعال/غیرفعال ----------
 
     /**

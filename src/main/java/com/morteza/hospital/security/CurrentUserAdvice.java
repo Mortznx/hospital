@@ -26,6 +26,7 @@ public class CurrentUserAdvice {
                 role == UserRole.DOCTOR,
                 role == UserRole.ADMIN || role == UserRole.ACCOUNTANT,                            // مالی
                 role == UserRole.ADMIN || role == UserRole.RECEPTIONIST || role == UserRole.DOCTOR,   // کادر بالینی
-                role == UserRole.PHARMACY);                                                           // داروخانه
+                role == UserRole.PHARMACY,                                                            // داروخانه
+                role == UserRole.NURSE);                                                              // پرستار
     }
 }

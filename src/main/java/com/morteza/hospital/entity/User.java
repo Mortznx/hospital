@@ -59,6 +59,13 @@ public class User {
     @JoinColumn(name = "doctor_id", unique = true)
     private Doctor doctorProfile;
 
+    /**
+     * پروفایل پرستار؛ فقط برای کاربرانی که نقششان {@code NURSE} است پر می‌شود.
+     * (مدیریت از سمت {@code Nurse} انجام می‌شود؛ این‌جا فقط برای نمایش/ناوبری است.)
+     */
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
+    private Nurse nurseProfile;
+
     /** الزامی برای JPA */
     protected User() {
     }
@@ -109,6 +116,17 @@ public class User {
             throw new IllegalStateException("only users with role DOCTOR can have a doctor profile");
         }
         this.doctorProfile = doctor;
+    }
+
+    /** اتصال پروفایل پرستار؛ فقط برای نقش NURSE مجاز است. */
+    public void linkNurseProfile(Nurse nurse) {
+        if (nurse == null) {
+            throw new IllegalArgumentException("nurse must not be null");
+        }
+        if (role != UserRole.NURSE) {
+            throw new IllegalStateException("only users with role NURSE can have a nurse profile");
+        }
+        this.nurseProfile = nurse;
     }
 
     // ---------- Getter / Setter ----------
@@ -169,6 +187,10 @@ public class User {
 
     public Department getDepartment() {
         return department;
+    }
+
+    public Nurse getNurseProfile() {
+        return nurseProfile;
     }
 
     public Doctor getDoctorProfile() {

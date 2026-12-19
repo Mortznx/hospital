@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('پرستاران', ~{::main}, 'users')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-person-heart me-2"></i>پرستاران</h4>
+    <div class="d-flex gap-2">
+        <a th:href="@{/nurses/new}" class="btn btn-primary">
+            <i class="bi bi-person-plus me-1"></i>پرستار جدید
+        </a>
+        <a th:href="@{/users}" class="btn btn-outline-secondary">
+            <i class="bi bi-person-gear me-1"></i>کاربران
+        </a>
+    </div>
+</div>
+
+<div class="alert alert-info py-2 mb-3">
+    <i class="bi bi-info-circle me-1"></i>
+    پرستار هنگام بستری، از فرم بستری و بر اساس بخشِ تختِ انتخابی به بیمار اختصاص داده می‌شود؛
+    هر پرستار در صفحه‌ی بیماران فقط بیمارانِ خودش را می‌بیند.
+</div>
+
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+    <tr>
+        <th>نام و نام خانوادگی</th>
+        <th>کد ملی</th>
+        <th>شماره نظام پرستاری</th>
+        <th>بخش</th>
+        <th>شیفت</th>
+        <th>تلفن</th>
+        <th>نام کاربری</th>
+        <th>وضعیت</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="n : ${nurses}">
+        <td th:text="${n.firstName + ' ' + n.lastName}">نام</td>
+        <td th:text="${n.nationalId}">کد ملی</td>
+        <td th:text="${n.licenseNumber}">نظام</td>
+        <td th:text="${n.departmentName} ?: '—'">بخش</td>
+        <td th:text="#{|nurseShift.${n.shift}|}">شیفت</td>
+        <td th:text="${n.phoneNumber} ?: '—'">تلفن</td>
+        <td th:text="${n.username} ?: '—'">کاربر</td>
+        <td><span th:replace="~{fragments/ui :: active(${n.active})}"></span></td>
+        <td class="text-end">
+            <a th:href="@{/nurses/{id}(id=${n.id})}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-pencil me-1"></i>ویرایش
+            </a>
+            <form th:if="${n.active}" th:action="@{/nurses/{id}/deactivate(id=${n.id})}"
+                  method="post" class="d-inline"
+                  onsubmit="return confirm('این پرستار غیرفعال شود؟ حساب کاربری او هم غیرفعال می‌شود.');">
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-person-x me-1"></i>غیرفعال</button>
+            </form>
+            <form th:if="${!n.active}" th:action="@{/nurses/{id}/activate(id=${n.id})}"
+                  method="post" class="d-inline">
+                <button class="btn btn-sm btn-outline-success"><i class="bi bi-person-check me-1"></i>فعال</button>
+            </form>
+        </td>
+    </tr>
+    <tr th:if="${#lists.isEmpty(nurses)}">
+        <td colspan="9" class="text-center text-muted py-4">
+            هنوز پرستاری ثبت نشده است. با دکمه‌ی «پرستار جدید» شروع کنید.
+        </td>
+    </tr>
+    </tbody>
+</table>
+</div></div>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c6711e6bcd3b72',t:'MTc5NzY4MzY3MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c6711e6bcd3b72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

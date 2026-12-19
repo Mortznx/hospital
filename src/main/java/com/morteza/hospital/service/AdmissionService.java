@@ -4,10 +4,12 @@ import com.morteza.hospital.dto.AdmissionDTO;
 import com.morteza.hospital.entity.Admission;
 import com.morteza.hospital.enums.AdmissionStatus;
 import com.morteza.hospital.entity.Bed;
+import com.morteza.hospital.entity.Nurse;
 import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.ResourceNotFoundException;
 import com.morteza.hospital.repository.AdmissionRepository;
 import com.morteza.hospital.repository.BedRepository;
+import com.morteza.hospital.repository.NurseRepository;
 import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,19 +29,22 @@ public class AdmissionService {
     private final InvoiceService invoiceService;
     private final PatientService patientService;
     private final ChargingService chargingService;
+    private final NurseRepository nurseRepository;
 
     public AdmissionService(AdmissionRepository admissionRepository,
                             PatientRepository patientRepository,
                             BedRepository bedRepository,
                             InvoiceService invoiceService,
                             PatientService patientService,
-                            ChargingService chargingService) {
+                            ChargingService chargingService,
+                            NurseRepository nurseRepository) {
         this.admissionRepository = admissionRepository;
         this.patientRepository = patientRepository;
         this.bedRepository = bedRepository;
         this.invoiceService = invoiceService;
         this.patientService = patientService;
         this.chargingService = chargingService;
+        this.nurseRepository = nurseRepository;
     }
 
     @Transactional
@@ -56,12 +61,50 @@ public class AdmissionService {
         if (admissionRepository.existsByPatientIdAndStatus(patient.getId(), AdmissionStatus.ADMITTED)) {
             throw new IllegalStateException("patient already has an active admission");
         }
+        // پرستار مسئول (اختیاری) باید فعال و از بخشِ همان تخت باشد؛ وگرنه بستری ثبت نمی‌شود
+        Nurse nurse = resolveNurseForBed(dto.nurseId(), bed);
         // سازنده: فعال بودن بیمار، علت بستری و bed.occupy() را در همین تراکنش انجام می‌دهد
         Admission admission = new Admission(patient, bed, dto.admissionReason());
+        if (nurse != null) {
+            admission.assignNurse(nurse);
+        }
         Admission saved = admissionRepository.save(admission);
         // بستری ⇒ مبلغ پایه‌ی بستری با تعرفه‌ی پایه روی صورت‌حسابِ باز بیمار
         chargingService.chargeAdmissionBase(saved);
         return saved;
+    }
+
+    /**
+     * پرستار انتخاب‌شده را برای تختی مشخص اعتبارسنجی می‌کند.
+     * <p>
+     * قاعده: پرستار باید <b>فعال</b> و از <b>بخشِ همان تخت</b> باشد (بخش از اتاقِ تخت
+     * به دست می‌آید). این کنترل سمت سرور است تا حتی با ارسال دستیِ فرم هم نتوان
+     * پرستار بخش دیگر را به بیمار نسبت داد. انتخاب پرستار اجباری نیست؛ اگر ارسال نشود
+     * بستری مثل قبل ثبت می‌شود (بستری‌های قدیمی پرستار ندارند).
+     */
+    private Nurse resolveNurseForBed(Long nurseId, Bed bed) {
+        if (nurseId == null) {
+            return null;
+        }
+        Nurse nurse = nurseRepository.findById(nurseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Nurse", nurseId));
+        if (!nurse.isActive()) {
+            throw new IllegalArgumentException("این پرستار غیرفعال است؛ پرستار دیگری انتخاب کنید.");
+        }
+        Long departmentId = bedDepartmentId(bed);
+        if (departmentId != null && !nurse.belongsToDepartment(departmentId)) {
+            throw new IllegalArgumentException(
+                    "پرستار انتخاب‌شده از بخشِ این تخت نیست؛ فقط پرستارانِ همان بخش قابل انتخاب‌اند.");
+        }
+        return nurse;
+    }
+
+    /** بخشِ تخت (از مسیر تخت → اتاق → بخش). */
+    private static Long bedDepartmentId(Bed bed) {
+        if (bed == null || bed.getRoom() == null || bed.getRoom().getDepartment() == null) {
+            return null;
+        }
+        return bed.getRoom().getDepartment().getId();
     }
 
     public Admission getAdmissionById(Long id) {
@@ -78,6 +121,12 @@ public class AdmissionService {
 
     public List<Admission> getActiveAdmissions() {
         return admissionRepository.findByStatus(AdmissionStatus.ADMITTED);
+    }
+
+    /** بستری‌های فعالی که پرستار مسئولشان این پرستار است. */
+    public List<Admission> getActiveAdmissionsOfNurse(Long nurseId) {
+        return admissionRepository.findByNurseIdAndStatus(Ids.require(nurseId, "nurseId"),
+                AdmissionStatus.ADMITTED);
     }
 
     /**

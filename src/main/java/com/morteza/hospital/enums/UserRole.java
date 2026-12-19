@@ -5,5 +5,6 @@ public enum UserRole {
     RECEPTIONIST,
     DOCTOR,
     ACCOUNTANT,
-    PHARMACY
+    PHARMACY,
+    NURSE
 }

@@ -11,5 +11,8 @@ public record BedDTO(
         @NotNull Long roomId,
         // فقط خروجی
         String roomNumber,
+        /* فقط خروجی: بخشِ اتاقِ این تخت (مبنای فیلتر پرستاران در فرم بستری) */
+        Long departmentId,
+        String departmentName,
         BedStatus status) {
 }

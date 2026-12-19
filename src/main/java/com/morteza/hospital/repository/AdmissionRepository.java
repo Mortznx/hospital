@@ -23,6 +23,13 @@ public interface AdmissionRepository extends JpaRepository<Admission, Long> {
 
     boolean existsByPatientIdAndStatus(Long patientId, AdmissionStatus status);
 
+    /** آیا این پرستار، پرستارِ مسئولِ بستریِ (فعال) این بیمار است؟ مبنای دامنه‌ی دسترسی پرستار. */
+    boolean existsByPatientIdAndNurseIdAndStatus(Long patientId, Long nurseId, AdmissionStatus status);
+
+    /** بستری‌های فعالِ یک پرستار (صفحه‌ی «بستری‌ها» وقتی کاربر پرستار است). */
+    @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
+    List<Admission> findByNurseIdAndStatus(Long nurseId, AdmissionStatus status);
+
     @EntityGraph(attributePaths = {"patient", "bed", "bed.room"})
     List<Admission> findByPatientId(Long patientId);
     

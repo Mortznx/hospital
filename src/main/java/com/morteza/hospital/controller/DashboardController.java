@@ -31,6 +31,9 @@ public class DashboardController {
         if (me.getRole() == UserRole.PHARMACY) {
             return "redirect:/pharmacy/prescriptions";   // داروخانه فقط بخش خودش را می‌بیند
         }
+        if (me.getRole() == UserRole.NURSE) {
+            return "redirect:/patients";   // پرستار فقط به صفحه‌ی بیمارانِ خودش دسترسی دارد
+        }
         Long scopeDepartmentId = scopeDepartmentId(me);
         if (scopeDepartmentId != null) {
             model.addAttribute("stats", dashboardService.getDepartmentStatistics(scopeDepartmentId));

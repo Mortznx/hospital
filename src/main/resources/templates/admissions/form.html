@@ -14,19 +14,96 @@
         <input type="hidden" th:field="*{patientId}">
         <input type="hidden" name="from" th:value="${fromPatients} ? 'patients' : ''">
         <div class="row g-3">
+            <!-- تخت: بخشِ هر تخت در data-department است تا فهرست پرستاران بر همان اساس فیلتر شود -->
             <div class="col-md-6">
                 <label class="form-label" for="bedId">تخت (فقط تخت‌های آزاد)</label>
-                <select class="form-select" th:field="*{bedId}" th:classappend="${#fields.hasErrors('bedId')} ? 'is-invalid'">
+                <select class="form-select" id="bedId" th:field="*{bedId}"
+                        th:classappend="${#fields.hasErrors('bedId')} ? 'is-invalid'">
                     <option value="">— انتخاب —</option>
-                    <option th:each="b : ${availableBeds}" th:value="${b.id}" th:text="${'اتاق ' + b.roomNumber + ' - تخت ' + b.bedNumber}"></option>
+                    <option th:each="b : ${availableBeds}" th:value="${b.id}"
+                            th:attr="data-department=${b.departmentId}"
+                            th:text="${'اتاق ' + b.roomNumber + ' - تخت ' + b.bedNumber}"></option>
                 </select>
                 <div class="invalid-feedback" th:errors="*{bedId}"></div>
             </div>
+
+            <!-- پرستار مسئول: فقط پرستارانِ فعالِ بخشِ تختِ انتخاب‌شده فعال/نمایان می‌شوند -->
+            <div class="col-md-6">
+                <label class="form-label" for="nurseId">پرستار مسئول (از پرستارانِ بخشِ تخت)</label>
+                <select class="form-select" id="nurseId" th:field="*{nurseId}"
+                        th:classappend="${#fields.hasErrors('nurseId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="n : ${nurses}" th:value="${n.id}"
+                            th:attr="data-department=${n.departmentId}"
+                            th:text="${n.fullName + ' — ' + n.departmentName + ' — نظام پرستاری ' + n.licenseNumber}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{nurseId}"></div>
+                <div class="form-text" id="nurseHint">
+                    ابتدا تخت را انتخاب کنید تا فقط پرستاران همان بخش نمایش داده شوند.
+                    انتخاب پرستار اختیاری است، ولی اگر انتخاب شود باید از بخشِ همان تخت باشد.
+                </div>
+            </div>
+
             <div th:replace="~{fragments/form :: textarea('علت بستری', 'admissionReason', 2)}"></div>
         </div>
     </div>
     <div th:replace="~{fragments/form :: actions(@{/patients/{id}(id=${admission.patientId})})}"></div>
 </form>
+
+<script>
+    // فیلتر پرستاران بر اساس بخشِ تختِ انتخاب‌شده (کنترل نهایی سمت سرور است)
+    (function () {
+        var bedSelect = document.getElementById('bedId');
+        var nurseSelect = document.getElementById('nurseId');
+        var hint = document.getElementById('nurseHint');
+        if (!bedSelect || !nurseSelect) {
+            return;
+        }
+
+        function departmentOf(select) {
+            var option = select.options[select.selectedIndex];
+            return option ? (option.getAttribute('data-department') || '') : '';
+        }
+
+        function filterNurses() {
+            var department = departmentOf(bedSelect);
+            var visible = 0;
+            var hasNursesInDepartment = false;
+            Array.prototype.forEach.call(nurseSelect.options, function (option) {
+                if (!option.value) {
+                    return;                       // گزینه‌ی «— انتخاب —»
+                }
+                var matches = department !== '' && option.getAttribute('data-department') === department;
+                option.hidden = !matches;
+                option.disabled = !matches;
+                if (matches) {
+                    visible++;
+                    hasNursesInDepartment = true;
+                } else if (option.selected) {
+                    option.selected = false;
+                }
+            });
+            // اگر پرستار انتخاب‌شده از بخشِ تخت جدید نبود، پاک می‌شود
+            if (nurseSelect.value && nurseSelect.selectedOptions[0]
+                    && nurseSelect.selectedOptions[0].disabled) {
+                nurseSelect.value = '';
+            }
+            if (hint) {
+                if (department === '') {
+                    hint.textContent = 'ابتدا تخت را انتخاب کنید تا فقط پرستاران همان بخش نمایش داده شوند.';
+                } else if (!hasNursesInDepartment) {
+                    hint.textContent = 'برای بخشِ این تخت پرستارِ فعالی ثبت نشده است؛ می‌توانید بدون پرستار بستری کنید.';
+                } else {
+                    hint.textContent = 'فقط پرستارانِ بخشِ این تخت قابل انتخاب‌اند (' + visible + ' پرستار).';
+                }
+            }
+        }
+
+        // اگر برای تخت انتخاب‌شده پرستاری در فهرست نباشد، گزینه‌های دیگر هم غیرفعال می‌مانند
+        bedSelect.addEventListener('change', filterNurses);
+        filterNurses();
+    })();
+</script>
 </main>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c66ebbabbb3b72',t:'MTc5NzY4MzU3Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c66ebbabbb3b72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

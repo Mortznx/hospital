@@ -8,13 +8,17 @@ import com.morteza.hospital.enums.AdmissionStatus;
 import com.morteza.hospital.mapper.AdmissionMapper;
 import com.morteza.hospital.mapper.BedMapper;
 import com.morteza.hospital.mapper.PatientMapper;
+import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.security.NurseAccessGuard;
 import com.morteza.hospital.service.AdmissionService;
 import com.morteza.hospital.service.BedService;
+import com.morteza.hospital.service.NurseService;
 import com.morteza.hospital.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -39,10 +43,17 @@ public class AdmissionController {
     private static final String STAFF = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
     /** ثبت بستری */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
+    /**
+     * مشاهده‌ی بستری‌ها (فقط خواندن): کادر بالینی + پرستار.
+     * پرستار فقط بستری‌های بیمارانِ خودش را می‌بیند (کنترل داده‌ای در {@link NurseAccessGuard}).
+     */
+    private static final String VIEWERS = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final AdmissionService admissionService;
     private final PatientService patientService;
     private final BedService bedService;
+    private final NurseService nurseService;
+    private final NurseAccessGuard nurseAccessGuard;
     private final AdmissionMapper admissionMapper;
     private final PatientMapper patientMapper;
     private final BedMapper bedMapper;
@@ -52,10 +63,14 @@ public class AdmissionController {
                                BedService bedService,
                                AdmissionMapper admissionMapper,
                                PatientMapper patientMapper,
-                               BedMapper bedMapper) {
+                               BedMapper bedMapper,
+                               NurseService nurseService,
+                               NurseAccessGuard nurseAccessGuard) {
         this.admissionService = admissionService;
         this.patientService = patientService;
         this.bedService = bedService;
+        this.nurseService = nurseService;
+        this.nurseAccessGuard = nurseAccessGuard;
         this.admissionMapper = admissionMapper;
         this.patientMapper = patientMapper;
         this.bedMapper = bedMapper;
@@ -70,13 +85,23 @@ public class AdmissionController {
 
     /** پیش‌فرض: بستری‌های فعال. با patientId: سابقه‌ی بستری همان بیمار. */
     @GetMapping
-    @PreAuthorize(STAFF)
+    @PreAuthorize(VIEWERS)
     public String listAdmissions(@RequestParam(required = false) Long patientId,
                                  @RequestParam(required = false) String from,
+                                 @AuthenticationPrincipal CustomUserDetails me,
                                  Model model) {
-        List<Admission> admissions = (patientId != null)
-                ? admissionService.getPatientAdmissions(patientId)
-                : admissionService.getActiveAdmissions();
+        Long nurseId = nurseAccessGuard.nurseIdOf(me);
+        List<Admission> admissions;
+        if (patientId != null) {
+            // پرستار فقط سابقه‌ی بستری بیمارانِ خودش را می‌بیند
+            nurseAccessGuard.assertCanSeePatient(me, patientId);
+            admissions = admissionService.getPatientAdmissions(patientId);
+        } else if (nurseId != null) {
+            // بدون patientId، پرستار بستری‌های فعالِ خودش را می‌بیند (نه همه‌ی بخش/بیمارستان)
+            admissions = admissionService.getActiveAdmissionsOfNurse(nurseId);
+        } else {
+            admissions = admissionService.getActiveAdmissions();
+        }
 
         boolean fromPatients = "patients".equals(from) && patientId != null;
         model.addAttribute("from", fromPatients ? "patients" : null);
@@ -90,11 +115,14 @@ public class AdmissionController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize(STAFF)
+    @PreAuthorize(VIEWERS)
     public String showAdmissionDetails(@PathVariable Long id,
                                        @RequestParam(required = false) String from,
+                                       @AuthenticationPrincipal CustomUserDetails me,
                                        Model model) {
         Admission admission = admissionService.getAdmissionById(id);
+        // پرستار فقط بستریِ بیمارانِ خودش را می‌بیند
+        nurseAccessGuard.assertCanSeePatient(me, admission.getPatient().getId());
         model.addAttribute("admission", admissionMapper.toResponse(admission));
         boolean fromPatients = "patients".equals(from);
         model.addAttribute("from", fromPatients ? "patients" : null);
@@ -207,6 +235,8 @@ public class AdmissionController {
                     patientMapper.toDto(patientService.getPatientById(patientId)));
         }
         model.addAttribute("availableBeds", availableBeds());
+        // همه‌ی پرستارانِ فعال؛ در فرم بر اساس بخشِ تختِ انتخابی فیلتر می‌شوند
+        model.addAttribute("nurses", nurseService.getActiveNurseOptions());
     }
 
     private List<BedDTO> availableBeds() {

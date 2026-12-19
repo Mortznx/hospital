@@ -8,6 +8,7 @@ import com.morteza.hospital.entity.Patient;
 import com.morteza.hospital.exception.DuplicateResourceException;
 import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.security.NurseAccessGuard;
 import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.enums.UserRole;
@@ -48,12 +49,14 @@ public class PatientController {
     private final PatientService patientService;
     private final PatientMapper patientMapper;
     private final DepartmentService departmentService;
+    private final NurseAccessGuard nurseAccessGuard;
 
     public PatientController(PatientService patientService, PatientMapper patientMapper,
-                             DepartmentService departmentService) {
+                             DepartmentService departmentService, NurseAccessGuard nurseAccessGuard) {
         this.patientService = patientService;
         this.patientMapper = patientMapper;
         this.departmentService = departmentService;
+        this.nurseAccessGuard = nurseAccessGuard;
     }
 
     /** رشته‌های خالی فرم (مثل گروه خونی انتخاب‌نشده) به null تبدیل می‌شوند. */
@@ -74,9 +77,14 @@ public class PatientController {
                 Math.max(page, 0),
                 Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
                 Sort.by("lastName", "firstName"));
-        Long scopeDepartmentId = scopeDepartmentId(me);
+        Long nurseId = nurseAccessGuard.nurseIdOf(me);
+        Long scopeDepartmentId = (nurseId != null) ? null : scopeDepartmentId(me);
         Page<PatientDTO> patients;
-        if (scopeDepartmentId != null) {
+        if (nurseId != null) {
+            // پرستار: فقط بیمارانی که بستریِ فعالشان به او سپرده شده است
+            patients = patientService.getNursePatients(nurseId, q, pageable).map(patientMapper::toDto);
+            model.addAttribute("nurseScope", true);
+        } else if (scopeDepartmentId != null) {
             // حساب پذیرش متصل به بخش: فقط بیماران همان بخش (بستری فعلی + نوبت با پزشکان بخش)
             if (q == null || q.isBlank()) {
                 patients = patientService.getWardPatients(scopeDepartmentId, pageable).map(patientMapper::toDto);
@@ -100,7 +108,11 @@ public class PatientController {
     }
 
     @GetMapping("/{id}")
-    public String showPatientDetails(@PathVariable Long id, Model model) {
+    public String showPatientDetails(@PathVariable Long id,
+                                     @AuthenticationPrincipal CustomUserDetails me,
+                                     Model model) {
+        // پرستار فقط جزئیات بیمارانِ خودش را می‌بیند (سایر نقش‌ها بدون محدودیت)
+        nurseAccessGuard.assertCanSeePatient(me, id);
         model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(id)));
         return "patients/details";
     }

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم پرستار', ~{::main}, 'users')}">
+<body>
+<main>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0" th:text="${editMode} ? 'ویرایش پرستار' : 'ثبت پرستار جدید'">فرم پرستار</h4>
+    <a th:href="@{/nurses}" class="btn btn-outline-secondary">بازگشت</a>
+</div>
+<form th:action="${editMode} ? @{/nurses/{id}(id=${nurseId})} : @{/nurses}" th:object="${nurse}"
+      method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+
+        <h6 class="text-primary mb-3">اطلاعات هویتی و حرفه‌ای</h6>
+        <div class="row g-3 mb-4">
+            <div th:replace="~{fragments/form :: input('نام', 'firstName', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('نام خانوادگی', 'lastName', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('کد ملی', 'nationalId', 'text', ${editMode})}"></div>
+            <div th:replace="~{fragments/form :: input('شماره نظام پرستاری', 'licenseNumber', 'text', ${editMode})}"></div>
+            <div th:replace="~{fragments/form :: input('تلفن', 'phoneNumber', 'text', false)}"></div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="departmentId">بخش</label>
+                <select class="form-select" th:field="*{departmentId}"
+                        th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                            th:disabled="${!d.active and d.id != nurse.departmentId}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{departmentId}"></div>
+            </div>
+
+            <div th:replace="~{fragments/form :: select('شیفت', 'shift', ${shifts}, 'nurseShift')}"></div>
+        </div>
+
+        <h6 class="text-primary mb-3" th:if="${!editMode}">حساب کاربری ورود به سیستم</h6>
+        <div class="row g-3" th:if="${!editMode}">
+            <div th:replace="~{fragments/form :: input('نام کاربری', 'username', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('رمز عبور (حداقل ۸ نویسه)', 'password', 'text', false)}"></div>
+        </div>
+        <div class="alert alert-secondary py-2 mb-0 mt-3" th:if="${editMode}">
+            <i class="bi bi-shield-lock me-1"></i>
+            نام کاربری این پرستار: <strong th:text="${nurse.username}">user</strong>
+            — برای تغییر رمز، از صفحه‌ی کاربران استفاده کنید.
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/nurses})}"></div>
+</form>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6c670163ff63b72',t:'MTc5NzY4MzYyOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6c670163ff63b72',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
