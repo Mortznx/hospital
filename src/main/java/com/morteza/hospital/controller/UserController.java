@@ -13,6 +13,7 @@ import com.morteza.hospital.service.DepartmentService;
 import com.morteza.hospital.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -96,6 +97,11 @@ public class UserController {
                         dto.doctorId(), dto.departmentId());
                 ra.addFlashAttribute("successMessage", "کاربر با موفقیت ساخته شد.");
                 return "redirect:/users/" + saved.getId();
+            } catch (DataIntegrityViolationException e) {
+                // رایج‌ترین علت: نقش جدید (مثل WAREHOUSE) در ستون ENUM جدول users تعریف نشده است
+                result.reject("user.invalid",
+                        "ثبت کاربر در پایگاه داده انجام نشد؛ اگر نقش تازه‌ای انتخاب کرده‌اید، "
+                        + "مهاجرت مربوطه (db/34_warehouse_role.sql) را اجرا کنید.");
             } catch (BusinessRuleException | IllegalArgumentException | IllegalStateException e) {
                 result.reject("user.invalid", e.getMessage());
             }

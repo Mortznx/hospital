@@ -181,9 +181,4 @@ public class EquipmentRequestService {
         return requestRepository.findByDepartmentIdOrderByRequestDateDesc(
                 Ids.require(departmentId, "departmentId"));
     }
-
-    /** برای مدیر (بدون بخش): همه‌ی درخواست‌ها. */
-    public List<EquipmentRequest> getAllRequests() {
-        return requestRepository.findAllByOrderByRequestDateDesc();
-    }
 }

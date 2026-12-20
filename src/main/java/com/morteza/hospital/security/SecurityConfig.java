@@ -66,9 +66,9 @@ public class SecurityConfig {
                 // انبار: فقط انباردار (و مدیر برای پشتیبانی) — مثل بخش داروخانه
                 .requestMatchers("/warehouse/**").hasAnyRole(admin, warehouse)
 
-                // درخواست‌های تجهیزات بخش: کاربر بخش (پذیرشِ متصل به بخش) و مدیر
+                // درخواست‌های تجهیزات بخش: فقط پذیرشِ متصل به بخش (مدیر دسترسی ندارد)
                 .requestMatchers("/department/equipment-requests", "/department/equipment-requests/**")
-                    .hasAnyRole(admin, receptionist)
+                    .hasRole(receptionist)
 
                 // کاردکس پرستاری (صفحه، دستور پزشک، درخواست تجهیزات): فقط پرستار
                 .requestMatchers("/patients/*/kardex", "/patients/*/kardex/**").hasRole(nurse)

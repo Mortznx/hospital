@@ -17,9 +17,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
- * «درخواست‌های بخش» — فقط کاربر بخش (پذیرشِ متصل به یک بخش) و مدیر.
+ * «درخواست‌های بخش» — <b>فقط کاربر بخش</b> (پذیرشِ متصل به یک بخش).
+ * <p>
+ * مدیر سیستم به این صفحه دسترسی ندارد (نه در منو و نه با آدرس مستقیم).
  * <p>
  * فهرست درخواست‌های تجهیزات <b>همه‌ی پرستاران همان بخش</b>. برای درخواست‌هایی که
  * انبار تایید ارسال کرده است، دو گزینه وجود دارد:
@@ -31,7 +34,7 @@ import java.time.LocalDateTime;
  */
 @Controller
 @RequestMapping("/department/equipment-requests")
-@PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+@PreAuthorize("hasRole('RECEPTIONIST')")
 public class DepartmentEquipmentController {
 
     private final EquipmentRequestService equipmentRequestService;
@@ -49,9 +52,11 @@ public class DepartmentEquipmentController {
     @GetMapping
     public String listRequests(@AuthenticationPrincipal CustomUserDetails me, Model model) {
         Long departmentId = me.getDepartmentId();
+        // حساب پذیرشِ بدون بخش، داده‌ای برای نمایش ندارد (به‌جای ۵۰۰ یا نمایش همه‌ی بخش‌ها)
         model.addAttribute("requests", (departmentId != null)
                 ? equipmentRequestService.getRequestsOfDepartment(departmentId)
-                : equipmentRequestService.getAllRequests());
+                : List.of());
+        model.addAttribute("missingDepartment", departmentId == null);
         model.addAttribute("departmentName", (departmentId != null)
                 ? departmentService.getDepartmentById(departmentId).getName() : null);
         model.addAttribute("now", LocalDateTime.now());
@@ -93,11 +98,11 @@ public class DepartmentEquipmentController {
         return "redirect:/department/equipment-requests";
     }
 
-    /** کاربر بخش فقط روی درخواست‌های بخش خودش عمل می‌کند (مدیر بدون بخش استثناست). */
+    /** کاربر بخش فقط روی درخواست‌های بخش خودش عمل می‌کند. */
     private void assertSameDepartment(Long requestId, CustomUserDetails me) {
         Long departmentId = me.getDepartmentId();
         if (departmentId == null) {
-            return;   // مدیر بدون بخش
+            throw new AccessDeniedException("حساب شما به هیچ بخشی متصل نیست.");
         }
         EquipmentRequest request = equipmentRequestService.getRequestById(requestId);
         if (request.getDepartment() == null
