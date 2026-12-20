@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('درخواست‌های بخش', ~{::main}, 'department-equipment')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-box-seam me-2"></i>درخواست‌های تجهیزات بخش</h4>
+        <span class="text-muted small" th:if="${departmentName != null}" th:text="${'بخش: ' + departmentName}"></span>
+        <span class="text-muted small" th:if="${departmentName == null}">همه‌ی بخش‌ها (حساب مدیر)</span>
+    </div>
+</div>
+
+<div class="alert alert-secondary py-2">
+    <i class="bi bi-info-circle me-1"></i>
+    درخواست‌هایی که انبار تایید ارسال کرده است را می‌توانید «تایید دریافت» یا «عدم دریافت» کنید.
+    گزینه‌ی «عدم دریافت» تا <strong th:text="${graceMinutes}">۱۰</strong> دقیقه پس از تایید ارسال فعال نمی‌شود.
+</div>
+
+<div class="alert alert-secondary py-2" th:if="${#lists.isEmpty(requests)}">
+    <i class="bi bi-info-circle me-1"></i>برای بخش شما درخواست تجهیزاتی ثبت نشده است.
+</div>
+
+<div class="card mb-3" th:each="r : ${requests}">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="badge" th:classappend="${'status-' + r.status}" th:text="#{|equipmentRequestStatus.${r.status}|}">وضعیت</span>
+            <span class="ms-2">بیمار: <strong th:text="${r.patient.fullName}">—</strong></span>
+            <span class="text-muted small ms-2" th:text="${'کد: ' + r.patient.patientCode}"></span>
+            <span class="ms-3">پرستار: <strong th:text="${r.nurse.fullName}">—</strong></span>
+        </div>
+        <span class="text-muted small">درخواست: <span th:replace="~{fragments/ui :: datetime(${r.requestDate})}"></span></span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>تجهیزات</th><th>واحد</th><th class="text-center">تعداد</th></tr></thead>
+                        <tbody>
+                        <tr th:each="item : ${r.items}">
+                            <td th:text="${item.equipment.name}">—</td>
+                            <td th:text="${item.equipment.unit} ?: '—'">—</td>
+                            <td class="text-center" th:text="${item.quantity}">۱</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <dl class="row mb-2 small">
+                    <dt class="col-6">تایید ارسال (انبار)</dt>
+                    <dd class="col-6">
+                        <span th:if="${r.dispatchedAt != null}"><span th:replace="~{fragments/ui :: datetime(${r.dispatchedAt})}"></span></span>
+                        <span th:if="${r.dispatchedAt == null}" class="text-muted">—</span>
+                    </dd>
+                    <dt class="col-6">تایید دریافت (بخش)</dt>
+                    <dd class="col-6">
+                        <span th:if="${r.deliveredAt != null and !r.notReceived}"><span th:replace="~{fragments/ui :: datetime(${r.deliveredAt})}"></span></span>
+                        <span th:if="${r.notReceivedAt != null}">
+                            <span class="text-danger">عدم دریافت</span>
+                            <span th:replace="~{fragments/ui :: datetime(${r.notReceivedAt})}"></span>
+                        </span>
+                        <span th:if="${r.deliveredAt == null and r.notReceivedAt == null}" class="text-muted">—</span>
+                    </dd>
+                </dl>
+
+                <!-- دو گزینه فقط برای درخواست‌های ارسال‌شده -->
+                <div class="d-flex flex-wrap gap-2" th:if="${r.dispatched}">
+                    <form th:action="@{/department/equipment-requests/{id}/receive(id=${r.id})}" method="post"
+                          onsubmit="return confirm('تایید دریافت این محموله ثبت شود؟')">
+                        <button class="btn btn-sm btn-success"><i class="bi bi-check2-circle me-1"></i>تایید دریافت</button>
+                    </form>
+                    <form th:action="@{/department/equipment-requests/{id}/not-received(id=${r.id})}" method="post"
+                          onsubmit="return confirm('عدم دریافت این محموله اعلام شود؟')">
+                        <button class="btn btn-sm btn-outline-danger"
+                                th:disabled="${!r.canMarkNotReceived(now)}"
+                                th:title="${r.canMarkNotReceived(now)} ? '' : 'تا ۱۰ دقیقه پس از تایید ارسال قابل ثبت نیست'">
+                            <i class="bi bi-x-octagon me-1"></i>عدم دریافت
+                        </button>
+                    </form>
+                    <span class="text-muted small align-self-center" th:if="${!r.canMarkNotReceived(now)}">
+                        «عدم دریافت» تا ۱۰ دقیقه پس از ارسال غیرفعال است.
+                    </span>
+                </div>
+                <div class="text-muted small" th:if="${r.pending or r.inReview}">
+                    این درخواست هنوز توسط انبار ارسال نشده است.
+                </div>
+                <div class="text-muted small" th:if="${r.notReceived}">
+                    «عدم دریافت» ثبت شده است؛ در انتظار ارسال مجدد انبار.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cea16ded580b13',t:'MTc5Nzc2OTUzNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cea16ded580b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

@@ -33,6 +33,15 @@ public class NurseAccessGuard {
         }
     }
 
+    /** نام کامل پرستارِ کاربر واردشده (برای عنوان صفحه‌ی کاردکس)؛ برای غیرپرستار نام کاربری. */
+    public String nurseNameOf(CustomUserDetails me) {
+        if (!isNurse(me)) {
+            return (me != null) ? me.getUsername() : null;
+        }
+        var nurse = nurseService.findByUsername(me.getUsername());
+        return (nurse != null) ? nurse.getFullName() : me.getUsername();
+    }
+
     /** شناسه‌ی پرستارِ کاربر واردشده؛ برای غیرپرستار {@code null}. */
     public Long nurseIdOf(CustomUserDetails me) {
         return isNurse(me) ? nurseService.nurseIdOf(me.getUsername()) : null;

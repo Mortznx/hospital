@@ -1,0 +1,108 @@
+package com.morteza.hospital.controller;
+
+import com.morteza.hospital.entity.EquipmentRequest;
+import com.morteza.hospital.security.CustomUserDetails;
+import com.morteza.hospital.service.DepartmentService;
+import com.morteza.hospital.service.EquipmentRequestService;
+import com.morteza.hospital.service.UserService;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.time.LocalDateTime;
+
+/**
+ * «درخواست‌های بخش» — فقط کاربر بخش (پذیرشِ متصل به یک بخش) و مدیر.
+ * <p>
+ * فهرست درخواست‌های تجهیزات <b>همه‌ی پرستاران همان بخش</b>. برای درخواست‌هایی که
+ * انبار تایید ارسال کرده است، دو گزینه وجود دارد:
+ * <ul>
+ *   <li><b>تایید دریافت</b> — بلافاصله ممکن است.</li>
+ *   <li><b>عدم دریافت</b> — فقط بعد از ۱۰ دقیقه از تایید ارسال (فرصت رسیدن محموله)؛
+ *       این کنترل هم در دکمه‌ی قالب و هم در سمت سرور اعمال می‌شود.</li>
+ * </ul>
+ */
+@Controller
+@RequestMapping("/department/equipment-requests")
+@PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+public class DepartmentEquipmentController {
+
+    private final EquipmentRequestService equipmentRequestService;
+    private final DepartmentService departmentService;
+    private final UserService userService;
+
+    public DepartmentEquipmentController(EquipmentRequestService equipmentRequestService,
+                                         DepartmentService departmentService,
+                                         UserService userService) {
+        this.equipmentRequestService = equipmentRequestService;
+        this.departmentService = departmentService;
+        this.userService = userService;
+    }
+
+    @GetMapping
+    public String listRequests(@AuthenticationPrincipal CustomUserDetails me, Model model) {
+        Long departmentId = me.getDepartmentId();
+        model.addAttribute("requests", (departmentId != null)
+                ? equipmentRequestService.getRequestsOfDepartment(departmentId)
+                : equipmentRequestService.getAllRequests());
+        model.addAttribute("departmentName", (departmentId != null)
+                ? departmentService.getDepartmentById(departmentId).getName() : null);
+        model.addAttribute("now", LocalDateTime.now());
+        model.addAttribute("graceMinutes", EquipmentRequest.NOT_RECEIVED_GRACE.toMinutes());
+        model.addAttribute("active", "department-equipment");
+        return "department/equipment-requests";
+    }
+
+    /** تایید دریافت محموله توسط بخش (بدون محدودیت زمانی). */
+    @PostMapping("/{id}/receive")
+    public String receive(@PathVariable Long id,
+                          @AuthenticationPrincipal CustomUserDetails me,
+                          RedirectAttributes redirectAttributes) {
+        return runAction(id, me, redirectAttributes, "تایید دریافت ثبت شد.",
+                () -> equipmentRequestService.confirmReceipt(id, userService.getUserById(me.getId())));
+    }
+
+    /** اعلام عدم دریافت؛ فقط بعد از مهلت ۱۰ دقیقه از تایید ارسال. */
+    @PostMapping("/{id}/not-received")
+    public String notReceived(@PathVariable Long id,
+                              @AuthenticationPrincipal CustomUserDetails me,
+                              RedirectAttributes redirectAttributes) {
+        return runAction(id, me, redirectAttributes,
+                "«عدم دریافت» ثبت شد؛ درخواست برای ارسال مجدد به انبار رفت.",
+                () -> equipmentRequestService.markNotReceived(id, userService.getUserById(me.getId())));
+    }
+
+    // ---------- کمکی ----------
+
+    private String runAction(Long id, CustomUserDetails me, RedirectAttributes redirectAttributes,
+                             String okMessage, Runnable action) {
+        try {
+            assertSameDepartment(id, me);
+            action.run();
+            redirectAttributes.addFlashAttribute("successMessage", okMessage);
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/department/equipment-requests";
+    }
+
+    /** کاربر بخش فقط روی درخواست‌های بخش خودش عمل می‌کند (مدیر بدون بخش استثناست). */
+    private void assertSameDepartment(Long requestId, CustomUserDetails me) {
+        Long departmentId = me.getDepartmentId();
+        if (departmentId == null) {
+            return;   // مدیر بدون بخش
+        }
+        EquipmentRequest request = equipmentRequestService.getRequestById(requestId);
+        if (request.getDepartment() == null
+                || !departmentId.equals(request.getDepartment().getId())) {
+            throw new AccessDeniedException("این درخواست مربوط به بخش شما نیست.");
+        }
+    }
+}

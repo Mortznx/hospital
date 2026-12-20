@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('افزودن دستور پزشک', ~{::main}, 'patients')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-journal-plus me-2"></i>افزودن دستور پزشک</h4>
+    <a th:href="@{/patients/{id}/kardex(id=${selectedPatient.id})}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-right me-1"></i>بازگشت به کاردکس
+    </a>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+    <span class="text-muted ms-2" th:if="${nurseDepartmentName != null}"
+          th:text="${'بخش: ' + nurseDepartmentName}"></span>
+</div></div>
+
+<form th:action="@{/patients/{id}/kardex/doctor-order(id=${selectedPatient.id})}" th:object="${recordForm}"
+      method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+
+        <!-- پزشکی که دستور به نام او ثبت می‌شود: فقط پزشکانِ بخشِ خودِ پرستار -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label" for="doctorId">پزشک (از پزشکان بخش شما) *</label>
+                <select class="form-select" th:field="*{doctorId}" id="doctorId"
+                        th:classappend="${#fields.hasErrors('doctorId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="d : ${doctors}" th:value="${d.id}"
+                            th:text="${d.firstName + ' ' + d.lastName + ' — ' + d.specialization}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{doctorId}"></div>
+                <div class="form-text" th:if="${#lists.isEmpty(doctors)}">
+                    برای بخش شما پزشکِ فعالی ثبت نشده است؛ برای ثبت دستور پزشک با مدیر سیستم تماس بگیرید.
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" th:field="*{patientId}">
+        <input type="hidden" th:field="*{appointmentId}">
+
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: textarea('علائم بیمار', 'symptoms', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('سابقه پزشکی', 'medicalHistory', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('تشخیص', 'diagnosis', 3)}"></div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات پزشک', 'doctorNotes', 3)}"></div>
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+            این دستور به نام پزشک انتخاب‌شده در پرونده‌ی بیمار ثبت می‌شود و در کاردکس نمایش داده می‌شود.
+            افزودن دارو از این صفحه انجام نمی‌شود.
+        </p>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/patients/{id}/kardex(id=${selectedPatient.id})})}"></div>
+</form>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cdea2a293d0b13',t:'MTc5Nzc2MjAyOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cdea2a293d0b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

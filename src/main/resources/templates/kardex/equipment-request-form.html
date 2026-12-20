@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('درخواست تجهیزات', ~{::main}, 'patients')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-box-seam me-2"></i>درخواست تجهیزات</h4>
+    <div class="d-flex gap-2">
+        <a th:href="@{/patients/{id}/kardex(id=${selectedPatient.id})}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-right me-1"></i>بازگشت به کاردکس
+        </a>
+        <a th:href="@{/nurse/equipment-requests}" class="btn btn-outline-secondary">
+            <i class="bi bi-list-check me-1"></i>درخواست‌های من
+        </a>
+    </div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+    بیمار: <strong th:text="${selectedPatient.firstName + ' ' + selectedPatient.lastName}"></strong>
+    <span class="text-muted ms-2" th:text="${'کد: ' + selectedPatient.patientCode}"></span>
+    <span class="text-muted ms-2" th:if="${nurseDepartmentName != null}"
+          th:text="${'بخش درخواست‌دهنده: ' + nurseDepartmentName}"></span>
+</div></div>
+
+<div class="alert alert-danger py-2" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+<form th:action="@{/patients/{id}/kardex/equipment-request(id=${selectedPatient.id})}" method="post" class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="mb-0"><i class="bi bi-box-seam me-1"></i>تجهیزات درخواستی</h6>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="addEqRow">
+                <i class="bi bi-plus-lg me-1"></i>افزودن تجهیزات
+            </button>
+        </div>
+        <div class="text-muted small mb-2">
+            نام تجهیزات را جست‌وجو کنید، از فهرست انتخاب کنید و تعداد را وارد کنید.
+            می‌توانید هر تعداد قلم که لازم است اضافه کنید.
+        </div>
+        <div id="eqRows"></div>
+        <div class="text-muted small" th:if="${true}" id="eqEmptyHint">
+            هنوز قلمی اضافه نشده است؛ با دکمه‌ی «افزودن تجهیزات» شروع کنید.
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+            تاریخ درخواست، نام پرستار و بخش شما به‌صورت خودکار ثبت می‌شود. پس از تایید ارسال توسط انبار،
+            امکان تایید تحویل برای شما فراهم می‌شود.
+        </p>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/patients/{id}/kardex(id=${selectedPatient.id})})}"></div>
+</form>
+
+<script>
+    (function () {
+        const container = document.getElementById('eqRows');
+        const addBtn = document.getElementById('addEqRow');
+        const emptyHint = document.getElementById('eqEmptyHint');
+
+        const rowHtml = `
+        <div class="eq-row border rounded-3 p-2 mb-2 bg-light-subtle">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-8">
+                    <label class="form-label small mb-1">تجهیزات</label>
+                    <div class="input-group eq-q-wrap">
+                        <input type="text" class="form-control eq-q" placeholder="جستجوی تجهیزات..." autocomplete="off">
+                        <button type="button" class="btn btn-outline-primary eq-find"><i class="bi bi-search"></i> جستجو</button>
+                    </div>
+                    <div class="eq-results list-group mt-1"></div>
+                    <div class="eq-chosen d-none">
+                        <span class="badge text-bg-light border fs-6 fw-normal"><i class="bi bi-box-seam me-1"></i><span class="eq-name"></span></span>
+                        <button type="button" class="btn btn-sm btn-link eq-clear">تغییر</button>
+                    </div>
+                    <input type="hidden" name="equipmentIds" class="eq-id" value="">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1">تعداد</label>
+                    <input type="number" name="quantities" class="form-control" min="1" value="1">
+                </div>
+                <div class="col-md-1 text-end">
+                    <button type="button" class="btn btn-outline-danger eq-remove"><i class="bi bi-trash"></i></button>
+                </div>
+            </div>
+        </div>`;
+
+        function addRow() {
+            const div = document.createElement('div');
+            div.innerHTML = rowHtml.trim();
+            container.appendChild(div.firstElementChild);
+            refreshHint();
+        }
+
+        function refreshHint() {
+            if (emptyHint) {
+                emptyHint.classList.toggle('d-none', container.children.length > 0);
+            }
+        }
+
+        function runSearch(row) {
+            const q = row.querySelector('.eq-q').value.trim();
+            const box = row.querySelector('.eq-results');
+            if (q.length < 2) {
+                box.innerHTML = '<div class="list-group-item small text-muted">حداقل ۲ نویسه وارد کنید</div>';
+                return;
+            }
+            box.innerHTML = '<div class="list-group-item small text-muted">در حال جستجو...</div>';
+            fetch('/equipments/search?q=' + encodeURIComponent(q))
+                .then(res => res.json())
+                .then(items => {
+                    if (!items.length) {
+                        box.innerHTML = '<div class="list-group-item small text-muted">تجهیزاتی یافت نشد</div>';
+                        return;
+                    }
+                    box.innerHTML = items.map(e =>
+                        `<button type="button" class="list-group-item list-group-item-action eq-pick small"
+                                 data-id="${e.id}" data-name="${escapeHtml(e.name)}">
+                            ${escapeHtml(e.name)}
+                            <span class="text-muted">${e.unit ? '(' + escapeHtml(e.unit) + ')' : ''}</span>
+                         </button>`).join('');
+                })
+                .catch(() => { box.innerHTML = '<div class="list-group-item small text-danger">خطا در جستجو</div>'; });
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        addBtn.addEventListener('click', addRow);
+
+        container.addEventListener('click', function (e) {
+            const remove = e.target.closest('.eq-remove');
+            if (remove) { remove.closest('.eq-row').remove(); refreshHint(); return; }
+
+            const clear = e.target.closest('.eq-clear');
+            if (clear) {
+                const row = clear.closest('.eq-row');
+                row.querySelector('.eq-id').value = '';
+                row.querySelector('.eq-chosen').classList.add('d-none');
+                const wrap = row.querySelector('.eq-q-wrap');
+                wrap.classList.remove('d-none');
+                const q = row.querySelector('.eq-q');
+                q.value = ''; q.focus();
+                return;
+            }
+
+            const pick = e.target.closest('.eq-pick');
+            if (pick) {
+                const row = pick.closest('.eq-row');
+                row.querySelector('.eq-id').value = pick.dataset.id;
+                row.querySelector('.eq-name').textContent = pick.dataset.name;
+                row.querySelector('.eq-results').innerHTML = '';
+                row.querySelector('.eq-q-wrap').classList.add('d-none');
+                row.querySelector('.eq-chosen').classList.remove('d-none');
+                return;
+            }
+
+            const find = e.target.closest('.eq-find');
+            if (find) { runSearch(find.closest('.eq-row')); }
+        });
+
+        container.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.classList.contains('eq-q')) {
+                e.preventDefault();
+                runSearch(e.target.closest('.eq-row'));
+            }
+        });
+
+        addRow();
+        refreshHint();
+    })();
+</script>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cdeb68095d0b13',t:'MTc5Nzc2MjA4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cdeb68095d0b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

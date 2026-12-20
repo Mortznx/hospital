@@ -28,6 +28,7 @@ public class SecurityConfig {
         String accountant = UserRole.ACCOUNTANT.name();
         String pharmacy = UserRole.PHARMACY.name();
         String nurse = UserRole.NURSE.name();
+        String warehouse = UserRole.WAREHOUSE.name();
 
         http
             .authorizeHttpRequests(auth -> auth
@@ -61,6 +62,18 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/medicines/search").hasAnyRole(admin, doctor, pharmacy)
                 .requestMatchers("/medicines/**").hasAnyRole(admin, doctor, pharmacy)
                 .requestMatchers("/pharmacy/**").hasAnyRole(admin, pharmacy)
+
+                // انبار: فقط انباردار (و مدیر برای پشتیبانی) — مثل بخش داروخانه
+                .requestMatchers("/warehouse/**").hasAnyRole(admin, warehouse)
+
+                // درخواست‌های تجهیزات بخش: کاربر بخش (پذیرشِ متصل به بخش) و مدیر
+                .requestMatchers("/department/equipment-requests", "/department/equipment-requests/**")
+                    .hasAnyRole(admin, receptionist)
+
+                // کاردکس پرستاری (صفحه، دستور پزشک، درخواست تجهیزات): فقط پرستار
+                .requestMatchers("/patients/*/kardex", "/patients/*/kardex/**").hasRole(nurse)
+                .requestMatchers("/nurse/**").hasRole(nurse)
+                .requestMatchers(HttpMethod.GET, "/equipments/search").hasAnyRole(admin, nurse, warehouse)
 
                 // ثبت و تغییر بیمار فقط مدیر و پذیرش
                 .requestMatchers(HttpMethod.POST, "/patients/**").hasAnyRole(admin, receptionist)

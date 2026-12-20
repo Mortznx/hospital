@@ -10,6 +10,7 @@ import com.morteza.hospital.mapper.PatientMapper;
 import com.morteza.hospital.security.CustomUserDetails;
 import com.morteza.hospital.security.NurseAccessGuard;
 import com.morteza.hospital.service.DepartmentService;
+import com.morteza.hospital.service.KardexService;
 import com.morteza.hospital.service.PatientService;
 import com.morteza.hospital.enums.UserRole;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -50,13 +51,16 @@ public class PatientController {
     private final PatientMapper patientMapper;
     private final DepartmentService departmentService;
     private final NurseAccessGuard nurseAccessGuard;
+    private final KardexService kardexService;
 
     public PatientController(PatientService patientService, PatientMapper patientMapper,
-                             DepartmentService departmentService, NurseAccessGuard nurseAccessGuard) {
+                             DepartmentService departmentService, NurseAccessGuard nurseAccessGuard,
+                             KardexService kardexService) {
         this.patientService = patientService;
         this.patientMapper = patientMapper;
         this.departmentService = departmentService;
         this.nurseAccessGuard = nurseAccessGuard;
+        this.kardexService = kardexService;
     }
 
     /** رشته‌های خالی فرم (مثل گروه خونی انتخاب‌نشده) به null تبدیل می‌شوند. */
@@ -113,6 +117,12 @@ public class PatientController {
                                      Model model) {
         // پرستار فقط جزئیات بیمارانِ خودش را می‌بیند (سایر نقش‌ها بدون محدودیت)
         nurseAccessGuard.assertCanSeePatient(me, id);
+        if (nurseAccessGuard.isNurse(me)) {
+            // برای حساب پرستار، «کاردکس پرستاری» جای صفحه‌ی جزئیات بیمار را می‌گیرد
+            model.addAttribute("kardex", kardexService.build(id));
+            model.addAttribute("nurseName", nurseAccessGuard.nurseNameOf(me));
+            return "kardex/index";
+        }
         model.addAttribute("patient", patientMapper.toDto(patientService.getPatientById(id)));
         return "patients/details";
     }

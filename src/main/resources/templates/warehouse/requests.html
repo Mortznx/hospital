@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('درخواست‌های تجهیزات', ~{::main}, ${active})}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-box-seam me-2"></i>درخواست‌های تجهیزات</h4>
+    <a th:href="@{/warehouse/inventory}" class="btn btn-outline-secondary">
+        <i class="bi bi-boxes me-1"></i>موجودی انبار
+    </a>
+</div>
+
+<!-- سه فهرست کاری انبار + فهرست استثنای عدم دریافت -->
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${status.name() == 'PENDING'} ? 'active'"
+           th:href="@{/warehouse/requests(status='PENDING')}">
+            <i class="bi bi-inbox me-1"></i>بررسی‌نشده
+            <span class="badge text-bg-secondary ms-1" th:text="${counts['PENDING']}">۰</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${status.name() == 'IN_REVIEW'} ? 'active'"
+           th:href="@{/warehouse/requests(status='IN_REVIEW')}">
+            <i class="bi bi-hourglass-split me-1"></i>در حال بررسی
+            <span class="badge text-bg-secondary ms-1" th:text="${counts['IN_REVIEW']}">۰</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${status.name() == 'DISPATCHED'} ? 'active'"
+           th:href="@{/warehouse/requests(status='DISPATCHED')}">
+            <i class="bi bi-truck me-1"></i>ارسال‌شده
+            <span class="badge text-bg-secondary ms-1" th:text="${counts['DISPATCHED']}">۰</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${status.name() == 'NOT_RECEIVED'} ? 'active'"
+           th:href="@{/warehouse/requests(status='NOT_RECEIVED')}">
+            <i class="bi bi-x-octagon me-1"></i>عدم دریافت
+            <span class="badge text-bg-secondary ms-1" th:text="${counts['NOT_RECEIVED']}">۰</span>
+        </a>
+    </li>
+</ul>
+
+<div class="alert alert-secondary py-2" th:if="${#lists.isEmpty(requests)}">
+    <i class="bi bi-info-circle me-1"></i>در این فهرست درخواستی وجود ندارد.
+</div>
+
+<div class="card mb-3" th:each="r : ${requests}">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="badge" th:classappend="${'status-' + r.status}" th:text="#{|equipmentRequestStatus.${r.status}|}">وضعیت</span>
+            <span class="ms-2">بیمار: <strong th:text="${r.patient.fullName}">—</strong></span>
+            <span class="text-muted small ms-2" th:text="${'کد: ' + r.patient.patientCode}"></span>
+            <span class="ms-3">بخش: <strong th:text="${r.department.name}">—</strong></span>
+        </div>
+        <span class="text-muted small">
+            تاریخ درخواست: <span th:replace="~{fragments/ui :: datetime(${r.requestDate})}"></span>
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light"><tr><th>تجهیزات</th><th>واحد</th><th class="text-center">تعداد</th></tr></thead>
+                        <tbody>
+                        <tr th:each="item : ${r.items}">
+                            <td th:text="${item.equipment.name}">—</td>
+                            <td th:text="${item.equipment.unit} ?: '—'">—</td>
+                            <td class="text-center" th:text="${item.quantity}">۱</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <dl class="row mb-2 small">
+                    <dt class="col-5">پرستار درخواست‌دهنده</dt>
+                    <dd class="col-7" th:text="${r.nurse.fullName}">—</dd>
+                    <dt class="col-5">پرینت</dt>
+                    <dd class="col-7">
+                        <span th:if="${r.printedAt != null}">
+                            <span th:replace="~{fragments/ui :: datetime(${r.printedAt})}"></span>
+                        </span>
+                        <span th:if="${r.printedAt == null}" class="text-muted">—</span>
+                    </dd>
+                    <dt class="col-5">تایید ارسال</dt>
+                    <dd class="col-7">
+                        <span th:if="${r.dispatchedAt != null}">
+                            <span th:replace="~{fragments/ui :: datetime(${r.dispatchedAt})}"></span>
+                            <span class="text-muted" th:if="${r.dispatchCount > 0}"
+                                  th:text="${' (' + r.dispatchCount + ' بار ارسال)'}"></span>
+                        </span>
+                        <span th:if="${r.dispatchedAt == null}" class="text-muted">—</span>
+                    </dd>
+                    <dt class="col-5">تایید دریافت بخش</dt>
+                    <dd class="col-7">
+                        <span th:if="${r.deliveredAt != null}">
+                            <span th:replace="~{fragments/ui :: datetime(${r.deliveredAt})}"></span>
+                        </span>
+                        <span th:if="${r.deliveredAt == null}" class="text-muted">—</span>
+                    </dd>
+                </dl>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/warehouse/requests/{id}/sheet(id=${r.id})}" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-file-earmark-text me-1"></i>مشاهده‌ی برگه
+                    </a>
+                    <!-- پرینت: فقط برای بررسی‌نشده‌ها و به‌همراه کاهش موجودی -->
+                    <form th:if="${r.pending}" th:action="@{/warehouse/requests/{id}/print(id=${r.id})}" method="post"
+                          onsubmit="return confirm('با پرینت، موجودی انبار کسر می‌شود. ادامه می‌دهید؟')">
+                        <button class="btn btn-sm btn-primary"><i class="bi bi-printer me-1"></i>پرینت و کسر موجودی</button>
+                    </form>
+                    <!-- تایید ارسال: فقط در حال بررسی -->
+                    <form th:if="${r.inReview}" th:action="@{/warehouse/requests/{id}/dispatch(id=${r.id})}" method="post"
+                          onsubmit="return confirm('تایید ارسال این درخواست ثبت شود؟')">
+                        <button class="btn btn-sm btn-success"><i class="bi bi-truck me-1"></i>تایید ارسال</button>
+                    </form>
+                    <!-- ارسال مجدد: فقط عدم دریافت -->
+                    <form th:if="${r.notReceived}" th:action="@{/warehouse/requests/{id}/resend(id=${r.id})}" method="post"
+                          onsubmit="return confirm('این درخواست دوباره ارسال شود؟')">
+                        <button class="btn btn-sm btn-warning"><i class="bi bi-arrow-repeat me-1"></i>ارسال مجدد</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ce9b561a660b13',t:'MTc5Nzc2OTI4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ce9b561a660b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

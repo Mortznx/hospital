@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('برگه‌ی درخواست تجهیزات', ~{::main}, ${request.pending} ? 'warehouse-pending' : 'warehouse-review'}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <h4 class="mb-0"><i class="bi bi-printer me-2"></i>برگه‌ی درخواست تجهیزات #<span th:text="${request.id}">۱</span></h4>
+    <div class="d-flex gap-2">
+        <a th:href="@{/warehouse/requests(status='PENDING')}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-right me-1"></i>بازگشت
+        </a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>چاپ
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="mb-3 text-center">درخواست تجهیزات — بیمارستان</h5>
+        <dl class="row mb-3">
+            <dt class="col-sm-3">شماره‌ی درخواست</dt><dd class="col-sm-3" th:text="${request.id}">۱</dd>
+            <dt class="col-sm-3">تاریخ درخواست</dt>
+            <dd class="col-sm-3"><span th:replace="~{fragments/ui :: datetime(${request.requestDate})}"></span></dd>
+
+            <dt class="col-sm-3">بخش درخواست‌دهنده</dt><dd class="col-sm-3" th:text="${request.department.name}">—</dd>
+            <dt class="col-sm-3">پرستار درخواست‌دهنده</dt><dd class="col-sm-3" th:text="${request.nurse.fullName}">—</dd>
+
+            <dt class="col-sm-3">بیمار</dt>
+            <dd class="col-sm-3" th:text="${request.patient.fullName + ' (' + request.patient.patientCode + ')'}">—</dd>
+            <dt class="col-sm-3">وضعیت</dt>
+            <dd class="col-sm-3" th:text="#{|equipmentRequestStatus.${request.status}|}">—</dd>
+
+            <dt class="col-sm-3">پرینت توسط</dt>
+            <dd class="col-sm-9">
+                <span th:if="${request.printedBy != null}"
+                      th:text="${request.printedBy.username}"></span>
+                <span th:replace="~{fragments/ui :: datetime(${request.printedAt})}"></span>
+            </dd>
+        </dl>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                <tr><th style="width:60px">#</th><th>تجهیزات</th><th>واحد</th><th class="text-center" style="width:100px">تعداد</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="item, i : ${request.items}">
+                    <td th:text="${i.count}">۱</td>
+                    <td th:text="${item.equipment.name}">—</td>
+                    <td th:text="${item.equipment.unit} ?: '—'">—</td>
+                    <td class="text-center" th:text="${item.quantity}">۱</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row mt-4 text-center small">
+            <div class="col-4">مهر و امضای انبار</div>
+            <div class="col-4">تحویل‌گیرنده (پرستار)</div>
+            <div class="col-4">تایید بخش</div>
+        </div>
+    </div>
+</div>
+<script>
+    // برگه‌ی چاپ: بلافاصله پنجره‌ی پرینت باز می‌شود (کاربر می‌تواند لغو کند)
+    window.addEventListener('load', function () { window.print(); });
+</script>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ce9aad88680b13',t:'MTc5Nzc2OTI1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ce9aad88680b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
