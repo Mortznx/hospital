@@ -10,7 +10,7 @@
     </a>
 </div>
 
-<!-- سه فهرست کاری انبار + فهرست استثنای عدم دریافت -->
+<!-- سه فهرست کاری انبار + فهرست‌های پیگیری (عدم دریافت / دریافت‌شده) -->
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
         <a class="nav-link" th:classappend="${status.name() == 'PENDING'} ? 'active'"
@@ -38,6 +38,14 @@
            th:href="@{/warehouse/requests(status='NOT_RECEIVED')}">
             <i class="bi bi-x-octagon me-1"></i>عدم دریافت
             <span class="badge text-bg-secondary ms-1" th:text="${counts['NOT_RECEIVED']}">۰</span>
+        </a>
+    </li>
+    <!-- دریافت‌شده‌ها از فهرست‌ها حذف نمی‌شوند؛ فقط از «ارسال‌شده» به این تب می‌آیند -->
+    <li class="nav-item">
+        <a class="nav-link" th:classappend="${status.name() == 'RECEIVED'} ? 'active'"
+           th:href="@{/warehouse/requests(status='RECEIVED')}">
+            <i class="bi bi-check2-circle me-1"></i>دریافت‌شده
+            <span class="badge text-bg-secondary ms-1" th:text="${counts['RECEIVED']}">۰</span>
         </a>
     </li>
 </ul>
@@ -128,5 +136,5 @@
     </div>
 </div>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ce9b561a660b13',t:'MTc5Nzc2OTI4Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ce9b561a660b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf11cd49f20b13',t:'MTc5Nzc3NDEzOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf11cd49f20b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

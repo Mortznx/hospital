@@ -24,12 +24,13 @@ import java.util.Map;
 /**
  * بخش «انبار» — فقط نقش {@code WAREHOUSE} (و مدیر).
  * <p>
- * سه فهرست کاری + یک فهرست استثنا:
+ * سه فهرست کاری + دو فهرست پیگیری:
  * <ol>
  *   <li>{@code PENDING} — بررسی‌نشده: پرینت ⇒ کاهش موجودی ⇒ انتقال به «در حال بررسی»</li>
  *   <li>{@code IN_REVIEW} — در حال بررسی: تایید ارسال ⇒ «ارسال‌شده»</li>
  *   <li>{@code DISPATCHED} — ارسال‌شده (در انتظار تایید دریافت بخش)</li>
  *   <li>{@code NOT_RECEIVED} — عدم دریافت: ارسال مجدد ⇒ برمی‌گردد به «ارسال‌شده»</li>
+ *   <li>{@code RECEIVED} — دریافت‌شده: بخش «تایید دریافت» زده است؛ فقط برای مشاهده و پیگیری</li>
  * </ol>
  * به‌علاوه «موجودی انبار».
  */
@@ -86,7 +87,12 @@ public class WarehouseController {
     /** برگه‌ی چاپ درخواست (بدون تغییر داده؛ فقط نمایش و print). */
     @GetMapping("/requests/{id}/sheet")
     public String printSheet(@PathVariable Long id, Model model) {
-        model.addAttribute("request", equipmentRequestService.getRequestById(id));
+        EquipmentRequest request = equipmentRequestService.getRequestById(id);
+        model.addAttribute("request", request);
+        // کلید آیتم فعال منو؛ عبارت شرطی (ternary) داخل ‎~{...}‎ در Thymeleaf تفسیر نمی‌شود
+        model.addAttribute("activeKey", sectionOf(request.getStatus()));
+        // دکمه‌ی «بازگشت» به همان فهرستی برگردد که برگه از آن باز شده است
+        model.addAttribute("backStatus", request.getStatus().name());
         return "warehouse/print-sheet";
     }
 
@@ -125,7 +131,7 @@ public class WarehouseController {
         Map<String, Long> counts = new LinkedHashMap<>();
         for (EquipmentRequestStatus status : List.of(EquipmentRequestStatus.PENDING,
                 EquipmentRequestStatus.IN_REVIEW, EquipmentRequestStatus.DISPATCHED,
-                EquipmentRequestStatus.NOT_RECEIVED)) {
+                EquipmentRequestStatus.NOT_RECEIVED, EquipmentRequestStatus.RECEIVED)) {
             counts.put(status.name(), equipmentRequestService.countByStatus(status));
         }
         return counts;
@@ -136,6 +142,7 @@ public class WarehouseController {
             case PENDING -> "warehouse-pending";
             case IN_REVIEW -> "warehouse-review";
             case DISPATCHED -> "warehouse-sent";
+            case RECEIVED -> "warehouse-received";
             default -> "warehouse-not-received";
         };
     }
