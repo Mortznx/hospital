@@ -27,7 +27,6 @@ import java.util.List;
 @RequestMapping("/departments")
 public class DepartmentController {
 
-    /** مشاهده برای همه‌ی کاربران واردشده؛ تغییر فقط برای مدیر. */
     private static final String CAN_MODIFY = "hasRole('ADMIN')";
 
     private final DepartmentService departmentService;

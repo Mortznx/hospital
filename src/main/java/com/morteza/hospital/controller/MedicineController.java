@@ -32,7 +32,6 @@ import java.util.List;
 @RequestMapping("/medicines")
 public class MedicineController {
 
-    /** Everyone logged in can view; only the admin changes the medicine list. */
     private static final String CAN_MODIFY = "hasAnyRole('ADMIN','PHARMACY')";
 
     private final MedicineService medicineService;

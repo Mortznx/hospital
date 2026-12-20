@@ -50,7 +50,6 @@ public class DashboardController {
         return "dashboard/index";
     }
 
-    /** حساب پذیرش متصل به بخش → شناسه‌ی همان بخش؛ در غیر این صورت null (نمایش همه). */
     private static Long scopeDepartmentId(CustomUserDetails me) {
         if (me == null || me.getRole() != UserRole.RECEPTIONIST) {
             return null;

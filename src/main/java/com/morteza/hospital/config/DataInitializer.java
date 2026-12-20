@@ -19,14 +19,6 @@ import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * داده‌ی اولیه‌ی برنامه. در هر بار اجرا بی‌خطر است (idempotent):
- * - حساب مدیر فقط وقتی ساخته می‌شود که هیچ ADMIN ای وجود نداشته باشد.
- * - داده‌ی نمونه فقط با تنظیم hospital.init.sample-data=true و بر اساس نام یکتا ساخته می‌شود.
- *
- * عمداً @Transactional نیست: هر ساخت داخل سرویس تراکنش خودش را دارد. اگر این کلاس تراکنش
- * می‌داشت، گرفتن DuplicateResourceException تراکنش بیرونی را rollback-only می‌کرد.
- */
 @Component
 public class DataInitializer implements ApplicationRunner {
 

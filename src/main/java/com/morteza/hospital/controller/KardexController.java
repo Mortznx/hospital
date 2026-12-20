@@ -32,19 +32,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * «کاردکس پرستاری» — صفحه‌ای که جای صفحه‌ی جزئیات بیمار را برای حساب پرستار می‌گیرد.
- * <p>
- * محتوا: اطلاعات شخصی بیمار + کل پرونده‌ها و گزارش‌های بخش به شکل <b>فقط خواندنی</b>
- * (علائم، سابقه، تشخیص، توضیحات پزشک و داروهای تجویزی) و دو عملیات در بالای صفحه:
- * <ol>
- *   <li>افزودن دستور پزشک (با انتخاب پزشک از پزشکانِ بخشِ خودِ پرستار) — در همان
- *       {@code medical_records} به نام آن پزشک ثبت می‌شود و دارو ندارد.</li>
- *   <li>درخواست تجهیزات — با جست‌وجوی تجهیزات و تعیین تعداد؛ در شیء
- *       {@link EquipmentRequest} ذخیره می‌شود.</li>
- * </ol>
- * دسترسی: فقط نقش {@code NURSE} و فقط برای بیمارانی که پرستار مسئول بستری‌شان است.
- */
 @Controller
 @PreAuthorize("hasRole('NURSE')")
 public class KardexController {

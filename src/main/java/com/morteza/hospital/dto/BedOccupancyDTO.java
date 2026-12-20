@@ -1,11 +1,6 @@
 package com.morteza.hospital.dto;
 
-/**
- * ظرفیت و اشغال تخت‌های یک بخش برای پنل داشبورد.
- *
- * @param occupancyPercent درصد اشغال فعلی (۰ تا ۱۰۰)
- * @param yesterdayPercent درصد اشغال در ابتدای امروز (= پایان دیروز)؛ null یعنی تخت فعالی برای سنجش نیست
- */
+
 public record BedOccupancyDTO(
         Long departmentId,
         String departmentName,

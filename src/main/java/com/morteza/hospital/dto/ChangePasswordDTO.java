@@ -1,5 +1,6 @@
 package com.morteza.hospital.dto;
 
+import com.morteza.hospital.dto.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 

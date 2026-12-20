@@ -34,9 +34,7 @@ import java.util.List;
 @RequestMapping("/beds")
 public class BedController {
 
-    /** ساختن تخت فقط برای مدیر. */
     private static final String CAN_CREATE = "hasRole('ADMIN')";
-    /** تغییر وضعیت تخت (تعمیرات/آزادسازی). */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private final BedService bedService;

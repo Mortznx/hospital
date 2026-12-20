@@ -1,5 +1,6 @@
 package com.morteza.hospital.dto;
 
+import com.morteza.hospital.dto.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;

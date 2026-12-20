@@ -18,7 +18,6 @@ public record AdmissionResponseDTO(
         String admissionReason,
         AdmissionStatus status,
         Duration stayDuration,
-        /* پرستار مسئول؛ ممکن است null باشد */
         Long nurseId,
         String nurseName) {
 }

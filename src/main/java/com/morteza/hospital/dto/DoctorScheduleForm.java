@@ -9,7 +9,6 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One form creates one schedule row per selected day (e.g. Saturday to Wednesday, 08:00 to 14:00). */
 public record DoctorScheduleForm(
         @NotEmpty List<DayOfWeek> days,
         @NotNull LocalTime startTime,

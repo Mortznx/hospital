@@ -10,7 +10,6 @@ public record AppointmentDTO(
         String doctorName,
         LocalDateTime appointmentDateTime,
         AppointmentStatus status,
-        // --- اضافه‌شده برای صفحه‌ی جزئیات ---
         Long patientId,
         Long doctorId,
         String reason,

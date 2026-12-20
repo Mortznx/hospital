@@ -38,7 +38,6 @@ import java.util.List;
 @RequestMapping("/doctors")
 public class DoctorController {
 
-    /** مشاهده برای همه‌ی کاربران واردشده؛ تغییر فقط برای مدیر. */
     private static final String CAN_MODIFY = "hasRole('ADMIN')";
 
     private static final int MAX_PAGE_SIZE = 100;

@@ -9,7 +9,6 @@ public class AuthController {
 
     @GetMapping("/login")
     public String showLoginPage(Authentication authentication) {
-        // کاربری که قبلاً وارد شده، صفحه‌ی ورود را نمی‌بیند
         if (authentication != null && authentication.isAuthenticated()) {
             return "redirect:/dashboard";
         }

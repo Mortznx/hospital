@@ -20,7 +20,6 @@ public record DoctorDTO(
         @NotBlank @Size(max = 100) String specialization,
         @NotNull @DecimalMin("0.0") @Digits(integer = 10, fraction = 2) BigDecimal visitFee,
         @NotNull Long departmentId,
-        // --- اضافه‌شده (توضیح در انتها) ---
         @Pattern(regexp = "\\d{10}", message = "nationalId must be exactly 10 digits") String nationalId,
         @Size(max = 15) String phoneNumber,
         @PastOrPresent LocalDate birthDate,

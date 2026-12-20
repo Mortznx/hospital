@@ -19,11 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * صفحه‌ی «تعرفه‌های پایه» در بخش مالی — <b>فقط مدیر سیستم</b>.
- * مبلغ این تعرفه‌ها مبنای همه‌ی محاسبات خودکار صورت‌حساب است
- * (ویزیت نوبت، پایه‌ی بستری، اقامت شبانه).
- */
+
 @Controller
 @RequestMapping("/finance/tariffs")
 @PreAuthorize("hasRole('ADMIN')")

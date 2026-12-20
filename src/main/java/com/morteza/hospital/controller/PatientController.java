@@ -40,7 +40,6 @@ import java.util.List;
 @RequestMapping("/patients")
 public class PatientController {
 
-    /** مشاهده برای همه‌ی کاربران واردشده؛ تغییر فقط برای مدیر و منشی. */
     private static final String CAN_MODIFY = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private static final int MAX_PAGE_SIZE = 100;
@@ -63,7 +62,6 @@ public class PatientController {
         this.kardexService = kardexService;
     }
 
-    /** رشته‌های خالی فرم (مثل گروه خونی انتخاب‌نشده) به null تبدیل می‌شوند. */
     @InitBinder
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));

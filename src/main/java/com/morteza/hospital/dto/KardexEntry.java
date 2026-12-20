@@ -3,16 +3,7 @@ package com.morteza.hospital.dto;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * یک ردیف از «کارتکس بالینی» بیمار برای صفحه‌ی کاردکس پرستاری.
- * <p>
- * دو نوع ردیف داریم و هر دو با یک شکل نمایش داده می‌شوند:
- * <ul>
- *   <li>{@link Kind#MEDICAL_RECORD} — پرونده/دستور پزشک: علائم، سابقه، تشخیص، توضیحات و داروهای تجویزی</li>
- *   <li>{@link Kind#WARD_REPORT} — گزارش بخش: علائم و توضیحات</li>
- * </ul>
- * همه‌ی مقادیر فقط خواندنی هستند؛ این DTO برای نمایش است نه ویرایش.
- */
+
 public record KardexEntry(
         Kind kind,
         Long id,

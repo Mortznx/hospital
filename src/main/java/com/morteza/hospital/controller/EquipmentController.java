@@ -10,15 +10,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * نقطه‌ی پایانی JSON جست‌وجوی تجهیزات برای ویجت «درخواست تجهیزات» کاردکس پرستاری
- * (قرینه‌ی {@code /medicines/search} در فرم پرونده‌ی پزشکی).
- */
+
 @RestController
 @RequestMapping("/equipments")
 public class EquipmentController {
 
-    /** مدیر و پرستار؛ پرستار همان کسی است که درخواست تجهیزات ثبت می‌کند. */
     private static final String CAN_SEARCH = "hasAnyRole('ADMIN','NURSE')";
 
     private final EquipmentService equipmentService;

@@ -40,9 +40,7 @@ import java.util.List;
 @RequestMapping("/appointments")
 public class AppointmentController {
 
-    /** مشاهده و ثبت وضعیت ملاقات */
     private static final String STAFF = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
-    /** ثبت، تأیید، لغو و جابه‌جایی نوبت */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
 
     private static final int MAX_SECTION_SIZE = 100;

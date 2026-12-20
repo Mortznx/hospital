@@ -42,11 +42,7 @@ public class UserController {
     private final UserMapper userMapper;
     private final DoctorMapper doctorMapper;
     private final DepartmentService departmentService;
-    /**
-     * نقش‌های قابل انتخاب در فرم کاربر فقط با همین صفحه ساخته می‌شوند.
-     * {@code DOCTOR} پروفایل پزشک لازم دارد و {@code NURSE} پروفایل پرستار؛ هر دو از
-     * صفحه‌ی خودشان (پزشکان/پرستاران) ساخته می‌شوند، پس در این فهرست نیستند.
-     */
+    
     private static final List<UserRole> NON_DOCTOR_ROLES = Arrays.stream(UserRole.values())
             .filter(r -> r != UserRole.DOCTOR && r != UserRole.NURSE)
             .toList();

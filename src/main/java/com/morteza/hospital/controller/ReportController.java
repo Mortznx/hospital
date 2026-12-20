@@ -16,7 +16,6 @@ import java.util.function.BiFunction;
 @RequestMapping("/reports")
 public class ReportController {
 
-    /** گزارش‌ها (به‌ویژه مالی) فقط برای مدیر و حسابدار. */
     private static final String REPORTS = "hasAnyRole('ADMIN','ACCOUNTANT')";
 
     private final ReportService reportService;

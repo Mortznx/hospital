@@ -1,5 +1,7 @@
 package com.morteza.hospital.dto;
 
+import com.morteza.hospital.dto.*;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;

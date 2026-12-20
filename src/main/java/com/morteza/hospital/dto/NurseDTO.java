@@ -6,16 +6,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * فرم/فهرست پرستار در صفحه‌ی مدیریت ({@code /nurses}).
- * <p>
- * {@code username} و {@code password} فقط در حالت «پرستار جدید» پر می‌شوند؛
- * در ویرایش، نام کاربری فقط نمایش داده می‌شود و رمز تغییر نمی‌کند.
- */
+
 public record NurseDTO(
         Long id,
 
-        /* ورودیِ ساختِ حساب کاربری (در ویرایش نادیده گرفته می‌شوند) */
         @Size(max = 50) String username,
         @Size(min = 6, max = 100) String password,
 

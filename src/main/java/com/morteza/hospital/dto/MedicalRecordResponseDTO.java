@@ -1,5 +1,6 @@
 package com.morteza.hospital.dto;
 
+import com.morteza.hospital.dto.*;
 import java.time.LocalDateTime;
 
 public record MedicalRecordResponseDTO(

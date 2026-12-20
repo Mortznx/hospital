@@ -29,9 +29,7 @@ import com.morteza.hospital.security.NurseAccessGuard;
 @RequestMapping("/ward-reports")
 public class WardReportController {
 
-    /** ثبت گزارش: فقط مدیر و مسئول بخش (پذیرش). */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
-    /** مشاهده: کادر بالینی. */
     private static final String CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final WardReportService wardReportService;

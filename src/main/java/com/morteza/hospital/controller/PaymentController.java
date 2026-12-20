@@ -29,7 +29,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/payments")
 public class PaymentController {
 
-    /** ثبت و مشاهده‌ی پرداخت: مدیر، حسابدار و منشی (پذیرش). */
     private static final String BILLING = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST')";
 
     private final PaymentService paymentService;

@@ -40,7 +40,6 @@ import java.util.Map;
 @RequestMapping("/rooms")
 public class RoomController {
 
-    /** مشاهده برای همه‌ی کاربران واردشده؛ تغییر فقط برای مدیر. */
     private static final String CAN_MODIFY = "hasRole('ADMIN')";
 
     private final RoomService roomService;

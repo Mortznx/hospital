@@ -39,14 +39,8 @@ import java.util.List;
 @RequestMapping("/admissions")
 public class AdmissionController {
 
-    /** مشاهده، ترخیص و انتقال */
     private static final String STAFF = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR')";
-    /** ثبت بستری */
     private static final String FRONT_DESK = "hasAnyRole('ADMIN','RECEPTIONIST')";
-    /**
-     * مشاهده‌ی بستری‌ها (فقط خواندن): کادر بالینی + پرستار.
-     * پرستار فقط بستری‌های بیمارانِ خودش را می‌بیند (کنترل داده‌ای در {@link NurseAccessGuard}).
-     */
     private static final String VIEWERS = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final AdmissionService admissionService;

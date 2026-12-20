@@ -18,11 +18,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-/**
- * صفحه‌ی اصلی داروخانه: فهرست «نسخه‌های تجویزی» و جزئیات هر نسخه.
- * هر نسخه = یک پرونده‌ی پزشکی که حداقل یک قلم دارو دارد.
- * چاپ = تحویل دارو و کسر موجودی (فقط یک بار).
- */
 @Controller
 @RequestMapping("/pharmacy")
 @PreAuthorize("hasAnyRole('PHARMACY','ADMIN')")

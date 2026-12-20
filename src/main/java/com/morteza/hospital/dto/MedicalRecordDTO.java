@@ -5,9 +5,9 @@ import jakarta.validation.constraints.NotNull;
 public record MedicalRecordDTO(
         @NotNull Long patientId,
         Long doctorId,
-        Long appointmentId,        // اختیاری
+        Long appointmentId,       
         String symptoms,
         String medicalHistory,
-        String diagnosis,          // اختیاری
-        String doctorNotes) {      // اختیاری
+        String diagnosis,          
+        String doctorNotes) {     
 }

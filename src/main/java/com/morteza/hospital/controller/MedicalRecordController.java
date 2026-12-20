@@ -45,9 +45,7 @@ import java.util.List;
 @RequestMapping("/medical-records")
 public class MedicalRecordController {
 
-    /** ثبت پرونده و همه‌ی عملیات نسخه: فقط مدیر و پزشک. */
     private static final String MEDICAL = "hasAnyRole('ADMIN','DOCTOR')";
-    /** مشاهده‌ی پرونده‌های پزشکی: مدیر، پذیرش و پزشک. */
     private static final String MEDICAL_CLINICAL = "hasAnyRole('ADMIN','RECEPTIONIST','DOCTOR','NURSE')";
 
     private final MedicalRecordService medicalRecordService;

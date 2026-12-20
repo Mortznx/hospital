@@ -30,7 +30,6 @@ import static java.time.DayOfWeek.*;
 public class DoctorScheduleController {
 
     private static final String CAN_MODIFY = "hasRole('ADMIN')";
-    /** Iranian week order. */
     private static final List<DayOfWeek> WEEK =
             List.of(SATURDAY, SUNDAY, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY);
 

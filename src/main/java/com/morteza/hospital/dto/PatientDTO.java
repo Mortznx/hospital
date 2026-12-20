@@ -20,7 +20,6 @@ public record PatientDTO(
         @PastOrPresent LocalDate birthDate,
         Gender gender,
         @Pattern(regexp = "(A|B|AB|O)[+-]", message = "bloodType must be A, B, AB or O with + or -") String bloodType,
-        // --- اضافه‌شده (توضیح در انتها) ---
         @Size(max = 255) String address,
         @Size(max = 15) String emergencyContact,        
         @Size(max = 50) String fatherName,

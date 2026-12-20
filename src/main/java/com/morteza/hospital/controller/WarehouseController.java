@@ -23,19 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * بخش «انبار» — فقط نقش {@code WAREHOUSE} (و مدیر).
- * <p>
- * سه فهرست کاری + دو فهرست پیگیری:
- * <ol>
- *   <li>{@code PENDING} — بررسی‌نشده: پرینت ⇒ کاهش موجودی ⇒ انتقال به «در حال بررسی»</li>
- *   <li>{@code IN_REVIEW} — در حال بررسی: تایید ارسال ⇒ «ارسال‌شده»</li>
- *   <li>{@code DISPATCHED} — ارسال‌شده (در انتظار تایید دریافت بخش)</li>
- *   <li>{@code NOT_RECEIVED} — عدم دریافت: ارسال مجدد ⇒ برمی‌گردد به «ارسال‌شده»</li>
- *   <li>{@code RECEIVED} — دریافت‌شده: بخش «تایید دریافت» زده است؛ فقط برای مشاهده و پیگیری</li>
- * </ol>
- * به‌علاوه «موجودی انبار».
- */
+
 @Controller
 @RequestMapping("/warehouse")
 @PreAuthorize("hasAnyRole('ADMIN','WAREHOUSE')")

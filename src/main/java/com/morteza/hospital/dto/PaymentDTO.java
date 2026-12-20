@@ -1,6 +1,6 @@
 package com.morteza.hospital.dto;
 
-import com.morteza.hospital.enums.PaymentMethod;
+import com.morteza.hospital.enums.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;

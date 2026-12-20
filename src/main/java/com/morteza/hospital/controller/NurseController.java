@@ -21,13 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/**
- * مدیریت پرستارها — فقط مدیر سیستم.
- * <p>
- * پرستار «کاربر» هم هست: هنگام ساخت، حساب کاربری با نقش {@code NURSE} و پروفایل پرستار
- * (کد ملی، بخش، شماره نظام پرستاری، شیفت، تلفن) با هم ساخته می‌شوند؛ به همین دلیل
- * این صفحه از صفحه‌ی کاربران (دکمه‌ی «پرستار جدید») باز می‌شود.
- */
+
 @Controller
 @RequestMapping("/nurses")
 @PreAuthorize("hasRole('ADMIN')")

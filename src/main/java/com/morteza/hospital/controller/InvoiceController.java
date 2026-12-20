@@ -42,21 +42,10 @@ import java.util.List;
 @RequestMapping("/invoices")
 public class InvoiceController {
 
-    /** مشاهده، ساخت، ویرایش اقلام و صدور صورت‌حساب. */
     private static final String BILLING = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST')";
-    /** لغو صورت‌حساب. */
     private static final String CAN_CANCEL = "hasAnyRole('ADMIN','ACCOUNTANT')";
-
-    /**
-     * حذف قلم صورت‌حساب <b>فقط مدیر سیستم</b>.
-     * حسابدار و پذیرش می‌توانند قلم اضافه کنند یا مبلغ را ببینند، ولی خط‌زدنِ اقلامِ مالی
-     * (که می‌تواند بدهی یا دریافتی را پنهان کند) تنها در اختیار مدیر است.
-     */
     private static final String CAN_REMOVE_ITEM = "hasRole('ADMIN')";
-    /**
-     * ترخیص بیمار از روی صورت‌حساب تسویه‌شده.
-     * حسابدار هم مجاز است: کسی که پول را می‌گیرد باید بتواند بیمار را ترخیص کند.
-     */
+
     private static final String CAN_DISCHARGE = "hasAnyRole('ADMIN','ACCOUNTANT','RECEPTIONIST','DOCTOR')";
 
     private static final int MAX_PAGE_SIZE = 100;
