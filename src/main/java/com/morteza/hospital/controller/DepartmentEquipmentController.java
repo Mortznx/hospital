@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -65,13 +67,30 @@ public class DepartmentEquipmentController {
         return "department/equipment-requests";
     }
 
-    /** تایید دریافت محموله توسط بخش (بدون محدودیت زمانی). */
+    /**
+     * تایید دریافت محموله توسط بخش (بدون محدودیت زمانی).
+     * <p>
+     * در همین لحظه هزینه‌ی اقلامِ قیمت‌دار روی صورت‌حسابِ باز بیمار ثبت می‌شود؛
+     * اقلام رایگان (قیمت صفر) ردیفی نمی‌سازند.
+     */
     @PostMapping("/{id}/receive")
     public String receive(@PathVariable Long id,
                           @AuthenticationPrincipal CustomUserDetails me,
                           RedirectAttributes redirectAttributes) {
-        return runAction(id, me, redirectAttributes, "تایید دریافت ثبت شد.",
-                () -> equipmentRequestService.confirmReceipt(id, userService.getUserById(me.getId())));
+        try {
+            assertSameDepartment(id, me);
+            var result = equipmentRequestService.confirmReceiptAndCharge(
+                    id, userService.getUserById(me.getId()));
+            BigDecimal charged = result.chargedAmount();
+            redirectAttributes.addFlashAttribute("successMessage",
+                    charged.signum() > 0
+                            ? "تایید دریافت ثبت شد؛ مبلغ " + money(charged)
+                              + " تومان بابت تجهیزات به صورت‌حساب بیمار اضافه شد."
+                            : "تایید دریافت ثبت شد؛ اقلام این درخواست رایگان بودند و هزینه‌ای به صورت‌حساب اضافه نشد.");
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/department/equipment-requests";
     }
 
     /** اعلام عدم دریافت؛ فقط بعد از مهلت ۱۰ دقیقه از تایید ارسال. */
@@ -96,6 +115,11 @@ public class DepartmentEquipmentController {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         }
         return "redirect:/department/equipment-requests";
+    }
+
+    /** قالب‌بندی مبلغ برای پیام (بدون اعشار و با جداکننده‌ی هزارگان). */
+    private static String money(BigDecimal amount) {
+        return new DecimalFormat("#,###").format(amount);
     }
 
     /** کاربر بخش فقط روی درخواست‌های بخش خودش عمل می‌کند. */

@@ -1,5 +1,6 @@
 package com.morteza.hospital.controller;
 
+import com.morteza.hospital.entity.Equipment;
 import com.morteza.hospital.entity.EquipmentRequest;
 import com.morteza.hospital.enums.EquipmentRequestStatus;
 import com.morteza.hospital.security.CustomUserDetails;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,6 +119,25 @@ public class WarehouseController {
     }
 
     // ---------- موجودی انبار ----------
+
+    /**
+     * ثبت/تغییر قیمت واحد یک قلم توسط انباردار (در همان لیست موجودی).
+     * قیمت صفر یعنی رایگان؛ منفی پذیرفته نمی‌شود.
+     */
+    @PostMapping("/inventory/{id}/price")
+    public String updatePrice(@PathVariable Long id,
+                              @RequestParam(required = false) BigDecimal price,
+                              RedirectAttributes redirectAttributes) {
+        try {
+            Equipment equipment = equipmentService.updatePrice(id, price);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "قیمت «" + equipment.getName() + "» ثبت شد"
+                    + (equipment.isPayable() ? "." : " (رایگان)."));
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/warehouse/inventory";
+    }
 
     @GetMapping("/inventory")
     public String inventory(Model model) {

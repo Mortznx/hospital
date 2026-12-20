@@ -7,6 +7,7 @@ import com.morteza.hospital.repository.EquipmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -40,6 +41,17 @@ public class EquipmentService {
                 .stream()
                 .map(e -> new EquipmentSearchResult(e.getId(), e.getName(), e.getUnit()))
                 .toList();
+    }
+
+    /**
+     * ثبت/تغییر قیمت واحد یک قلم توسط انباردار (یا مدیر).
+     * قیمت صفر یعنی «رایگان»؛ منفی پذیرفته نمی‌شود.
+     */
+    @Transactional
+    public Equipment updatePrice(Long id, BigDecimal price) {
+        Equipment equipment = getEquipmentById(id);
+        equipment.updatePrice(price);
+        return equipment;
     }
 
     public List<Equipment> getActiveEquipments() {

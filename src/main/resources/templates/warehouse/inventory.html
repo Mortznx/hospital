@@ -13,7 +13,11 @@
 <div class="alert alert-secondary py-2">
     <i class="bi bi-info-circle me-1"></i>
     موجودی هر قلم با «پرینت» درخواست‌های بخش کاهش می‌یابد و با تایید ارسال/ارسال مجدد تغییری نمی‌کند.
-    قیمت تجهیزات در این سیستم ثبت نمی‌شود.
+    <br>
+    <strong>قیمت واحد</strong> را همین‌جا ثبت یا تغییر دهید؛ وقتی بخش «تایید دریافت» بزند،
+    هزینه‌ی اقلامِ قیمت‌دار روی <strong>صورت‌حساب بیمار</strong> ثبت می‌شود.
+    قیمت <strong>صفر = رایگان</strong> (هیچ ردیفی روی صورت‌حساب نمی‌آید). تغییر قیمت،
+    صورت‌حساب‌های قبلی را دست نمی‌زند.
 </div>
 
 <div class="card"><div class="table-responsive">
@@ -24,6 +28,7 @@
         <th>تجهیزات</th>
         <th>واحد</th>
         <th class="text-center">موجودی</th>
+        <th style="width:230px">قیمت واحد (تومان)</th>
         <th>وضعیت</th>
     </tr>
     </thead>
@@ -37,14 +42,29 @@
                   th:classappend="${e.stockQuantity == 0} ? 'text-bg-danger' : (${e.stockQuantity < 10} ? 'text-bg-warning' : 'text-bg-success')"
                   th:text="${e.stockQuantity}">۰</span>
         </td>
+        <td>
+            <!-- ثبت/تغییر قیمت توسط انباردار؛ صفر = رایگان -->
+            <form th:action="@{/warehouse/inventory/{id}/price(id=${e.id})}" method="post"
+                  class="d-flex gap-1">
+                <input type="number" name="price" min="0" step="1000" class="form-control form-control-sm"
+                       th:value="${e.price}" required>
+                <button class="btn btn-sm btn-outline-primary" title="ذخیره‌ی قیمت">
+                    <i class="bi bi-check2"></i>
+                </button>
+            </form>
+            <div class="small mt-1">
+                <span class="badge text-bg-success" th:if="${e.payable}">هزینه‌دار</span>
+                <span class="badge text-bg-secondary" th:unless="${e.payable}">رایگان</span>
+            </div>
+        </td>
         <td><span th:replace="~{fragments/ui :: active(${e.active})}"></span></td>
     </tr>
     <tr th:if="${#lists.isEmpty(equipments)}">
-        <td colspan="5" class="text-center text-muted py-4">تجهیزاتی در کاتالوگ ثبت نشده است.</td>
+        <td colspan="6" class="text-center text-muted py-4">تجهیزاتی در کاتالوگ ثبت نشده است.</td>
     </tr>
     </tbody>
 </table>
 </div></div>
 </main>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ce99adae290b13',t:'MTc5Nzc2OTIxOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ce99adae290b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf32983db60b13',t:'MTc5Nzc3NTQ4MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf32983db60b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>

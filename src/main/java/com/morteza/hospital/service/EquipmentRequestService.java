@@ -12,6 +12,7 @@ import com.morteza.hospital.repository.PatientRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,15 +32,18 @@ public class EquipmentRequestService {
     private final PatientRepository patientRepository;
     private final EquipmentService equipmentService;
     private final NurseService nurseService;
+    private final ChargingService chargingService;
 
     public EquipmentRequestService(EquipmentRequestRepository requestRepository,
                                    PatientRepository patientRepository,
                                    EquipmentService equipmentService,
-                                   NurseService nurseService) {
+                                   NurseService nurseService,
+                                   ChargingService chargingService) {
         this.requestRepository = requestRepository;
         this.patientRepository = patientRepository;
         this.equipmentService = equipmentService;
         this.nurseService = nurseService;
+        this.chargingService = chargingService;
     }
 
     /** یک ردیف درخواست: کدام تجهیزات، چه تعداد. */
@@ -135,12 +139,33 @@ public class EquipmentRequestService {
 
     // ---------- تاییدهای سمت بخش ----------
 
+    /**
+     * نتیجه‌ی «تایید دریافت»: درخواست + مبلغی که روی صورت‌حساب بیمار ثبت شد.
+     *
+     * @param chargedAmount جمع هزینه‌ی اقلامِ قیمت‌دار ({@code ZERO} = رایگان یا بدون صورت‌حساب باز)
+     */
+    public record ReceiptResult(EquipmentRequest request, BigDecimal chargedAmount) {
+    }
+
     /** تایید دریافت توسط کاربر بخش (ارسال‌شده → دریافت‌شده). */
     @Transactional
     public EquipmentRequest confirmReceipt(Long requestId, User departmentUser) {
+        return confirmReceiptAndCharge(requestId, departmentUser).request();
+    }
+
+    /**
+     * تایید دریافت + ثبت هزینه‌ی تجهیزات روی صورت‌حساب بیمار.
+     * <p>
+     * هزینه در همین لحظه (تحویل واقعی) روی صورت‌حسابِ باز بیمار قفل می‌شود؛
+     * اقلام با قیمت صفر رایگان‌اند و ردیفی نمی‌سازند. اگر بیمار صورت‌حسابِ باز
+     * نداشته باشد، دریافت ثبت می‌شود ولی مبلغی شارژ نمی‌شود ({@code ZERO}).
+     */
+    @Transactional
+    public ReceiptResult confirmReceiptAndCharge(Long requestId, User departmentUser) {
         EquipmentRequest request = getRequestById(requestId);
         request.confirmReceipt(departmentUser);
-        return request;
+        BigDecimal charged = chargingService.chargeEquipmentRequest(request);
+        return new ReceiptResult(request, charged);
     }
 
     /** عدم دریافت توسط کاربر بخش (فقط بعد از مهلت ۱۰ دقیقه از تایید ارسال). */

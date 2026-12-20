@@ -2,6 +2,9 @@ package com.morteza.hospital.service;
 
 import com.morteza.hospital.entity.Admission;
 import com.morteza.hospital.entity.Appointment;
+import com.morteza.hospital.entity.Equipment;
+import com.morteza.hospital.entity.EquipmentRequest;
+import com.morteza.hospital.entity.EquipmentRequestItem;
 import com.morteza.hospital.entity.Invoice;
 import com.morteza.hospital.entity.InvoiceItem;
 import com.morteza.hospital.entity.Prescription;
@@ -31,6 +34,8 @@ import java.util.Objects;
  *       {@code INPATIENT_DAY} (هر ۲۴ ساعت شروع‌شده یک شب، حداقل یک شب) که با هر
  *       مشاهده <b>بازمحاسبه</b> می‌شود و قلم تکراری نمی‌سازد</li>
  *   <li>تجویز نسخه ⇒ برای هر دارو یک قلم با قیمت همان لحظه‌ی تجویز (قفل‌شده)</li>
+ *   <li>تایید دریافت تجهیزات توسط بخش ⇒ برای هر قلمِ قیمت‌دار، یک ردیف با قیمت همان لحظه
+ *       (اقلام با قیمت صفر = رایگان، ردیفی نمی‌سازند)</li>
  * </ul>
  * هر قلم خودکار، {@code source} و {@code referenceId} دارد؛ همین دو، کلید جلوگیری از
  * تکرار و بازمحاسبه‌اند.
@@ -195,6 +200,45 @@ public class ChargingService {
                     ChargeSource.PRESCRIPTION, prescription.getId());
             invoice.addItem(charge);
         }
+    }
+
+    // ---------- ۵) تجهیزات ----------
+
+    /**
+     * «تایید دریافت» تجهیزات توسط بخش ⇒ هزینه‌ی اقلامِ قیمت‌دار روی صورت‌حسابِ باز بیمار.
+     * <p>
+     * هر ردیف درخواست، یک ردیف صورت‌حساب با منشأ {@link ChargeSource#EQUIPMENT} و
+     * مرجع {@code requestItemId} می‌شود؛ بنابراین تکراری ساخته نمی‌شود و اگر قیمت بعداً
+     * عوض شود، مبلغِ همین ردیف قفل‌شده باقی می‌ماند (صورت‌حسابِ قبلی دست نمی‌خورد).
+     *
+     * @return جمع مبلغی که به صورت‌حساب اضافه/به‌روز شد ({@code ZERO} یعنی چیزی شارژ نشد)
+     */
+    @Transactional
+    public BigDecimal chargeEquipmentRequest(EquipmentRequest request) {
+        if (request == null || request.getItems().isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        if (request.getPatient() == null) {
+            return BigDecimal.ZERO;
+        }
+        Invoice invoice = openInvoiceFor(request.getPatient().getId());
+        if (invoice == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (EquipmentRequestItem item : request.getItems()) {
+            Equipment equipment = item.getEquipment();
+            if (equipment == null || !equipment.isPayable()) {
+                continue;   // قلم رایگان: هیچ ردیفی روی صورت‌حساب نمی‌آید
+            }
+            BigDecimal unitPrice = equipment.getPrice();
+            String description = "تجهیزات: " + equipment.getName()
+                    + (equipment.getUnit() == null ? "" : " (" + equipment.getUnit() + ")");
+            upsert(invoice, ChargeSource.EQUIPMENT, item.getId(), description,
+                    item.getQuantity(), unitPrice);
+            total = total.add(unitPrice.multiply(BigDecimal.valueOf(item.getQuantity())));
+        }
+        return total;
     }
 
     // ---------- کمکی ----------

@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -37,6 +38,16 @@ public class Equipment {
     @Column(name = "stock_quantity", nullable = false)
     private Integer stockQuantity = 0;
 
+    /**
+     * قیمت واحد برای بیمار (تومان). انباردار آن را در «لیست موجودی انبار» ثبت/تغییر می‌دهد.
+     * <p>
+     * {@code 0} یعنی این قلم <b>رایگان</b> است و هیچ ردیفی روی صورت‌حساب بیمار نمی‌سازد.
+     * قیمت در لحظه‌ی «تایید دریافت» بخش در صورت‌حساب قفل می‌شود؛ تغییر بعدی قیمت،
+     * صورت‌حساب‌های قبلی را دست نمی‌زند.
+     */
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal price = BigDecimal.ZERO;
+
     @Column(nullable = false)
     private Boolean active = true;
 
@@ -61,6 +72,28 @@ public class Equipment {
     public Equipment(String name, String unit, int stockQuantity) {
         this(name, unit);
         this.stockQuantity = Math.max(stockQuantity, 0);
+    }
+
+    public Equipment(String name, String unit, int stockQuantity, BigDecimal price) {
+        this(name, unit, stockQuantity);
+        updatePrice(price);
+    }
+
+    /**
+     * ثبت/تغییر قیمت واحد توسط انباردار.
+     * قیمت نمی‌تواند منفی باشد؛ {@code 0} یعنی رایگان.
+     */
+    public void updatePrice(BigDecimal newPrice) {
+        BigDecimal value = (newPrice == null) ? BigDecimal.ZERO : newPrice;
+        if (value.signum() < 0) {
+            throw new IllegalArgumentException("قیمت تجهیزات نمی‌تواند منفی باشد.");
+        }
+        this.price = value;
+    }
+
+    /** آیا این قلم برای بیمار هزینه دارد؟ (قیمت بزرگ‌تر از صفر) */
+    public boolean isPayable() {
+        return price != null && price.signum() > 0;
     }
 
     public void updateInfo(String name, String unit) {
@@ -120,6 +153,7 @@ public class Equipment {
     public String getName() { return name; }
     public String getUnit() { return unit; }
     public Integer getStockQuantity() { return stockQuantity; }
+    public BigDecimal getPrice() { return price == null ? BigDecimal.ZERO : price; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
