@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم دارو', ~{::main}, 'medicines')}">
+<body>
+<main>
+<h4 class="mb-3" th:text="${editMode} ? 'ویرایش دارو' : 'داروی جدید'">فرم</h4>
+<form th:action="${editMode} ? @{/medicines/{id}(id=${medicineId})} : @{/medicines}" th:object="${medicine}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('نام دارو (یکتا)', 'name', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('واحد (قرص، کپسول، آمپول...)', 'unit', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('سال ساخت (میلادی)', 'manufactureYear', 'number', false)}"></div>
+            <div th:replace="~{fragments/form :: input('موجودی (تعداد)', 'stockQuantity', 'number', false)}"></div>
+            <div class="col-md-6">
+                <label class="form-label" for="price">قیمت هر واحد (تومان)</label>
+                <input class="form-control" type="number" step="0.01" min="0" id="price"
+                       th:field="*{price}" placeholder="مثلاً 1500"
+                       th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{price}"></div>
+                <div class="form-text">هزینه‌ی هر واحد از این دارو؛ مبنای محاسبه‌ی مبلغ نسخه.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="medicineType">نوع دارو</label>
+                <select class="form-select" th:field="*{medicineType}" id="medicineType"
+                        th:classappend="${#fields.hasErrors('medicineType')} ? 'is-invalid'">
+                    <option th:each="t : ${medicineTypes}" th:value="${t}" th:text="#{|medicineType.${t}|}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{medicineType}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: textarea('توضیحات', 'description', 2)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/medicines})}"></div>
+</form>
+</main>
+</body>
+</html>

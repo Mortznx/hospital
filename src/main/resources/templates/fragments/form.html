@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- all fragments are used inside <form th:object="..."> -->
+<div th:fragment="input(label, field, type, readonly)" class="col-md-6">
+    <label class="form-label" th:for="${field}" th:text="${label}"></label>
+    <input class="form-control" th:type="${type}" th:field="*{__${field}__}" th:readonly="${readonly}"
+           th:classappend="${#fields.hasErrors(field)} ? 'is-invalid'">
+    <div class="invalid-feedback" th:errors="*{__${field}__}"></div>
+</div>
+
+<div th:fragment="textarea(label, field, rows)" class="col-12">
+    <label class="form-label" th:for="${field}" th:text="${label}"></label>
+    <textarea class="form-control" th:rows="${rows}" th:field="*{__${field}__}"
+              th:classappend="${#fields.hasErrors(field)} ? 'is-invalid'"></textarea>
+    <div class="invalid-feedback" th:errors="*{__${field}__}"></div>
+</div>
+
+<!-- enum select: option labels come from messages (prefix.VALUE) -->
+<div th:fragment="select(label, field, options, prefix)" class="col-md-6">
+    <label class="form-label" th:for="${field}" th:text="${label}"></label>
+    <select class="form-select" th:field="*{__${field}__}" th:classappend="${#fields.hasErrors(field)} ? 'is-invalid'">
+        <option value="">— انتخاب —</option>
+        <option th:each="o : ${options}" th:value="${o}" th:text="#{|${prefix}.${o}|}"></option>
+    </select>
+    <div class="invalid-feedback" th:errors="*{__${field}__}"></div>
+</div>
+
+<div th:fragment="errors" class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+</div>
+
+<div th:fragment="actions(cancel)" class="card-footer d-flex gap-2">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>ذخیره</button>
+    <a th:href="${cancel}" class="btn btn-outline-secondary">انصراف</a>
+</div>
+</body>
+</html>

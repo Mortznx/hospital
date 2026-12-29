@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش بخش', ~{::main}, 'patients')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-journal-text me-2"></i>گزارش #<span th:text="${report.id}">1</span></h4>
+    <a th:href="@{/medical-records(patientId=${report.patientId})}" class="btn btn-outline-secondary">بازگشت به پرونده‌ها</a>
+</div>
+<div class="card"><div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-3">بیمار</dt>
+    <dd class="col-sm-9"><a th:href="@{/patients/{id}(id=${report.patientId})}" th:text="${report.patientName}"></a></dd>
+    <dt class="col-sm-3">ثبت‌کننده</dt><dd class="col-sm-9" th:text="${report.authorUsername}"></dd>
+    <dt class="col-sm-3">تاریخ ثبت</dt>
+    <dd class="col-sm-9"><span th:replace="~{fragments/ui :: datetime(${report.reportDate})}"></span></dd>
+    <dt class="col-sm-3">علائم بیمار</dt>
+    <dd class="col-sm-9" style="white-space: pre-line" th:text="${report.symptoms}"></dd>
+    <dt class="col-sm-3">توضیحات</dt>
+    <dd class="col-sm-9" style="white-space: pre-line" th:text="${report.notes} ?: '—'">—</dd>
+</dl></div></div>
+</main>
+</body>
+</html>

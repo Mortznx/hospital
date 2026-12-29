@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('فرم تعرفه', ~{::main}, 'tariffs')}">
+<body>
+<main>
+<h4 class="mb-3" th:text="${editMode} ? 'ویرایش تعرفه' : 'تعرفه‌ی جدید'">فرم</h4>
+<form th:action="${editMode} ? @{/finance/tariffs/{id}(id=${tariff.id})} : @{/finance/tariffs}"
+      th:object="${tariff}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="code">کد تعرفه</label>
+                <input class="form-control font-monospace" id="code" type="text" th:field="*{code}"
+                       th:readonly="${codeLocked}" placeholder="مثلاً ICU_DAY"
+                       th:classappend="${#fields.hasErrors('code')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{code}"></div>
+                <div class="form-text">
+                    <span th:if="${codeLocked}">کد تعرفه بعد از ثبت تغییر نمی‌کند (کلید محاسبات است).</span>
+                    <span th:unless="${codeLocked}">با حروف انگلیسی بزرگ، عدد یا آندرلاین — مثل VISIT.</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="title">عنوان</label>
+                <input class="form-control" id="title" type="text" th:field="*{title}"
+                       placeholder="مثلاً اقامت روزانه در ICU"
+                       th:classappend="${#fields.hasErrors('title')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{title}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="amount">مبلغ (تومان)</label>
+                <input class="form-control" id="amount" type="number" step="0.01" min="0"
+                       th:field="*{amount}"
+                       th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{amount}"></div>
+            </div>
+        </div>
+        <div class="alert alert-light border py-2 small mt-3 mb-0" th:if="${codeNote != null}"
+             th:text="${codeNote}">نکته</div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/finance/tariffs})}"></div>
+</form>
+</main>
+</body>
+</html>
+

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content, active)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | سامانه بیمارستان'">عنوان</title>
+    <th:block th:replace="~{fragments/assets :: styles}"></th:block>
+</head>
+<body>
+<div class="d-flex">
+
+    <!-- منوی کناری -->
+    <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarLabel">
+        <div class="offcanvas-header d-lg-none">
+            <h5 class="offcanvas-title text-white" id="sidebarLabel">منو</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
+                    data-bs-target="#sidebar" aria-label="بستن"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div class="p-3 w-100">
+                <div class="brand d-none d-lg-flex align-items-center gap-2 mb-3 fs-5">
+                    <i class="bi bi-hospital"></i> سامانه بیمارستان
+                </div>
+                <ul class="nav flex-column">
+                    <li th:if="${!me.pharmacy and !me.nurse and !me.warehouse}"><a class="nav-link" th:classappend="${active == 'dashboard'} ? 'active'"
+                       th:href="@{/dashboard}"><i class="bi bi-speedometer2"></i> داشبورد</a></li>
+
+                    <!-- پرستار: بیماران خودش + درخواست‌های تجهیزات خودش -->
+                    <li class="sidebar-heading" th:if="${me.nurse}">پرستاری</li>
+                    <li th:if="${me.nurse}"><a class="nav-link" th:classappend="${active == 'patients'} ? 'active'"
+                       th:href="@{/patients}"><i class="bi bi-people"></i> بیماران من</a></li>
+                    <li th:if="${me.nurse}"><a class="nav-link" th:classappend="${active == 'my-equipment-requests'} ? 'active'"
+                       th:href="@{/nurse/equipment-requests}"><i class="bi bi-box-seam"></i> درخواست‌های من</a></li>
+
+                    <!-- انبار: انباردار (مشابه بخش داروخانه) -->
+                    <li class="sidebar-heading" th:if="${me.warehouse}">انبار</li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-pending'} ? 'active'"
+                       th:href="@{/warehouse/requests(status='PENDING')}"><i class="bi bi-inbox"></i> بررسی‌نشده‌ها</a></li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-review'} ? 'active'"
+                       th:href="@{/warehouse/requests(status='IN_REVIEW')}"><i class="bi bi-hourglass-split"></i> در حال بررسی</a></li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-sent'} ? 'active'"
+                       th:href="@{/warehouse/requests(status='DISPATCHED')}"><i class="bi bi-truck"></i> ارسال‌شده‌ها</a></li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-not-received'} ? 'active'"
+                       th:href="@{/warehouse/requests(status='NOT_RECEIVED')}"><i class="bi bi-x-octagon"></i> عدم دریافت</a></li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-received'} ? 'active'"
+                       th:href="@{/warehouse/requests(status='RECEIVED')}"><i class="bi bi-check2-circle"></i> دریافت‌شده‌ها</a></li>
+                    <li th:if="${me.warehouse}"><a class="nav-link" th:classappend="${active == 'warehouse-inventory'} ? 'active'"
+                       th:href="@{/warehouse/inventory}"><i class="bi bi-boxes"></i> موجودی انبار</a></li>
+
+                    <!-- کاربر بخش (پذیرش): درخواست‌های تجهیزات همه‌ی پرستاران همان بخش -->
+                    <!-- فقط پذیرش (نه مدیر): درخواست‌های تجهیزات بخش خودش -->
+                    <li class="sidebar-heading" th:if="${me.role == 'RECEPTIONIST'}">بخش</li>
+                    <li th:if="${me.role == 'RECEPTIONIST'}"><a class="nav-link" th:classappend="${active == 'department-equipment'} ? 'active'"
+                       th:href="@{/department/equipment-requests}"><i class="bi bi-box-seam"></i> درخواست‌های بخش</a></li>
+
+                    <!-- داروخانه: فقط داروها و نسخه‌های تجویزی -->
+                    <li class="sidebar-heading" th:if="${me.pharmacy}">داروخانه</li>
+                    <li th:if="${me.pharmacy}"><a class="nav-link" th:classappend="${active == 'medicines'} ? 'active'"
+                       th:href="@{/medicines}"><i class="bi bi-capsule"></i> داروها</a></li>
+                    <li th:if="${me.pharmacy}"><a class="nav-link" th:classappend="${active == 'pharmacy'} ? 'active'"
+                       th:href="@{/pharmacy/prescriptions}"><i class="bi bi-file-earmark-medical"></i> نسخه‌های تجویزی</a></li>
+
+                       <!-- مدیریت: فقط کادر بالینی (مدیر، پذیرش، پزشک) -->
+                    <li class="sidebar-heading" th:if="${me.clinical}">مدیریت</li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'patients'} ? 'active'"
+                       th:href="@{/patients}"><i class="bi bi-people"></i> بیماران</a></li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'doctors'} ? 'active'"
+                       th:href="@{/doctors}"><i class="bi bi-person-badge"></i> پزشکان</a></li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'departments'} ? 'active'"
+                       th:href="@{/departments}"><i class="bi bi-building"></i> بخش‌ها</a></li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'rooms'} ? 'active'"
+                       th:href="@{/rooms}"><i class="bi bi-door-closed"></i> اتاق‌ها</a></li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'beds'} ? 'active'"
+                       th:href="@{/beds}"><i class="bi bi-grid"></i> تخت‌ها</a></li>
+                    <li th:if="${me.admin or me.doctor}"><a class="nav-link" th:classappend="${active == 'medicines'} ? 'active'"
+                       th:href="@{/medicines}"><i class="bi bi-capsule"></i> داروها</a></li>
+
+                    <li class="sidebar-heading" th:if="${me.clinical}">درمان</li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'appointments'} ? 'active'"
+                       th:href="@{/appointments}"><i class="bi bi-calendar-check"></i> نوبت‌ها</a></li>
+                    <li th:if="${me.clinical}"><a class="nav-link" th:classappend="${active == 'admissions'} ? 'active'"
+                       th:href="@{/admissions}"><i class="bi bi-hospital"></i> بستری‌ها</a></li>
+
+                    <li class="sidebar-heading" th:if="${me.finance}">مالی</li>
+                    <li th:if="${me.finance}"><a class="nav-link" th:classappend="${active == 'invoices'} ? 'active'"
+                       th:href="@{/invoices}"><i class="bi bi-receipt"></i> صورت‌حساب‌ها</a></li>
+                    <li th:if="${me.finance}"><a class="nav-link" th:classappend="${active == 'reports'} ? 'active'"
+                       th:href="@{/reports}"><i class="bi bi-graph-up"></i> گزارش‌ها</a></li>
+                    <li th:if="${me.admin}"><a class="nav-link" th:classappend="${active == 'tariffs'} ? 'active'"
+                       th:href="@{/finance/tariffs}"><i class="bi bi-tags"></i> تعرفه‌های پایه</a></li>
+
+                    <li class="sidebar-heading" th:if="${me.admin}">سیستم</li>
+                    <li th:if="${me.admin}"><a class="nav-link" th:classappend="${active == 'users'} ? 'active'"
+                       th:href="@{/users}"><i class="bi bi-person-gear"></i> کاربران</a></li>
+                </ul>
+            </div>
+        </div>
+    </aside>
+
+    <!-- بخش اصلی -->
+    <div class="flex-grow-1 d-flex flex-column" style="min-width: 0; min-height: 100vh;">
+
+        <header class="topbar px-3 py-2 d-flex align-items-center gap-2">
+            <button class="btn btn-outline-secondary d-lg-none" type="button"
+                    data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar">
+                <i class="bi bi-list"></i>
+            </button>
+            <h5 class="mb-0 text-secondary d-none d-sm-block" th:text="${title}">عنوان</h5>
+
+            <div class="dropdown ms-auto">
+                <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle me-1"></i><span th:text="${me.username}">کاربر</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <!-- فقط برچسب (نه دکمه): نقش کاربر -->
+                    <li class="px-3 py-2">
+                        <div class="small text-muted">نقش شما</div>
+                        <div class="fw-semibold"><i class="bi bi-shield-check me-1"></i><span
+                                th:text="#{|role.${me.role}|}">نقش</span></div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" th:href="@{/profile/password}">
+                        <i class="bi bi-key me-2"></i>تغییر رمز عبور</a></li>
+                    <li>
+                        <!-- خروج باید POST باشد (CSRF)؛ th:action توکن را خودکار اضافه می‌کند -->
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="dropdown-item">
+                                <i class="bi bi-box-arrow-right me-2"></i>خروج
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </header>
+
+        <div class="container-fluid p-3 p-lg-4 flex-grow-1">
+            <!-- پیام‌های Flash که Controllerها بعد از redirect می‌فرستند -->
+            <div class="alert alert-success alert-dismissible fade show" th:if="${successMessage}">
+                <span th:text="${successMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
+            </div>
+            <div class="alert alert-danger alert-dismissible fade show" th:if="${errorMessage}">
+                <span th:text="${errorMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="بستن"></button>
+            </div>
+
+            <!-- محتوای هر صفحه -->
+            <th:block th:replace="${content}"></th:block>
+        </div>
+
+        <footer class="text-center text-muted small py-3 border-top bg-white">سامانه مدیریت بیمارستان</footer>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/assets :: scripts}"></th:block>
+<script>
+// فرم‌هایی که data-confirm دارند، قبل از ارسال تأیید می‌گیرند
+document.addEventListener('submit', function (e) {
+    var m = e.target.getAttribute('data-confirm');
+    if (m && !window.confirm(m)) { e.preventDefault(); }
+});
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6cf113189800b13',t:'MTc5Nzc3NDExMw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6cf113189800b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

@@ -1,0 +1,28 @@
+package com.morteza.hospital.dto;
+
+import com.morteza.hospital.enums.NurseShift;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+
+public record NurseDTO(
+        Long id,
+
+        @Size(max = 50) String username,
+        @Size(min = 6, max = 100) String password,
+
+        @NotBlank(message = "نام پرستار الزامی است") @Size(max = 100) String firstName,
+        @NotBlank(message = "نام خانوادگی پرستار الزامی است") @Size(max = 100) String lastName,
+        @NotBlank(message = "کد ملی الزامی است")
+        @Pattern(regexp = "\\d{10}", message = "کد ملی باید ۱۰ رقم باشد") String nationalId,
+        @Size(max = 20) String phoneNumber,
+        @NotBlank(message = "شماره نظام پرستاری الزامی است") @Size(max = 30) String licenseNumber,
+        @NotNull(message = "بخش پرستار الزامی است") Long departmentId,
+        @NotNull(message = "شیفت الزامی است") NurseShift shift,
+        Boolean active,
+
+        /* فقط خروجی */
+        String departmentName) {
+}

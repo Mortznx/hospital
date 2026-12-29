@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('بخش ها', ~{::main}, 'departments')}">
+<body>
+<main>
+    <main>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="mb-0"><i class="bi bi-building me-2"></i>بخش‌ها</h4>
+            <a th:if="${me.admin}" th:href="@{/departments/new}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>بخش جدید</a>
+        </div>
+        <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+        <thead class="table-light"><tr><th>نام</th><th>تلفن</th><th>توضیحات</th><th>وضعیت</th><th class="text-end">عملیات</th></tr></thead>
+        <tbody>
+            <tr th:each="d : ${departments}">
+            <td><a th:href="@{/departments/{id}(id=${d.id})}" th:text="${d.name}">نام</a></td>
+            <td th:text="${d.phoneNumber} ?: '—'">—</td>
+            <td th:text="${d.description} ?: '—'">—</td>
+            <td><span th:replace="~{fragments/ui :: active(${d.active})}"></span></td>
+            <td class="text-end text-nowrap">
+            <a th:href="@{/doctors(departmentId=${d.id})}" class="btn btn-sm btn-outline-primary">پزشکان</a>
+            <a th:href="@{/rooms(departmentId=${d.id})}" class="btn btn-sm btn-outline-primary">اتاق‌ها</a>
+            </td>
+        </tr>
+        <th:block th:if="${#lists.isEmpty(departments)}"><tr th:replace="~{fragments/ui :: empty(5, 'بخشی ثبت نشده است.')}"></tr></th:block>
+        </tbody>
+    </table></div></div>
+    </main>
+</body>
+</html>

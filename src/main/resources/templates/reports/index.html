@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش ها', ~{::main}, 'reports')}">
+<body>
+<main>
+<h4 class="mb-3"><i class="bi bi-graph-up me-2"></i>گزارش‌ها</h4>
+<form th:action="@{/reports/revenue}" method="get" class="card card-body">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label">از تاریخ</label>
+            <input type="date" name="startDate" th:value="${startDate}" class="form-control" required></div>
+        <div class="col-md-3"><label class="form-label">تا تاریخ</label>
+            <input type="date" name="endDate" th:value="${endDate}" class="form-control" required></div>
+        <div class="col-md-6 d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="submit" th:formaction="@{/reports/revenue}"><i class="bi bi-cash-stack me-1"></i>درآمد</button>
+            <button class="btn btn-primary" type="submit" th:formaction="@{/reports/appointments}"><i class="bi bi-calendar-check me-1"></i>نوبت‌ها</button>
+            <button class="btn btn-primary" type="submit" th:formaction="@{/reports/admissions}"><i class="bi bi-hospital me-1"></i>بستری‌ها</button>
+        </div>
+    </div>
+</form>
+</main>
+</body>
+</html>

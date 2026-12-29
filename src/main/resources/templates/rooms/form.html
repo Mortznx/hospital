@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('اتاق جدید', ~{::main}, 'rooms')}">
+<body>
+<main>
+<h4 class="mb-3">اتاق جدید</h4>
+<form th:action="@{/rooms}" th:object="${roomForm}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3" th:fragment="fields">
+            <div th:replace="~{fragments/form :: input('شماره اتاق (در کل بیمارستان یکتا)', 'roomNumber', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('طبقه', 'floor', 'number', false)}"></div>
+            <div class="col-md-6">
+                <label class="form-label" for="departmentId">بخش</label>
+                <select class="form-select" th:field="*{departmentId}" th:classappend="${#fields.hasErrors('departmentId')} ? 'is-invalid'">
+                    <option value="">— انتخاب —</option>
+                    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                            th:disabled="${!d.active and d.id != roomForm.departmentId}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{departmentId}"></div>
+            </div>
+            <div th:replace="~{fragments/form :: select('نوع اتاق', 'roomType', ${roomTypes}, 'roomType')}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(@{/rooms})}"></div>
+</form>
+</main>
+</body>
+</html>

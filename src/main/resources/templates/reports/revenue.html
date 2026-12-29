@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('گزارش درآمد', ~{::main}, 'reports')}">
+<body>
+<main>
+<h4 class="mb-3"><i class="bi bi-cash-stack me-2"></i>گزارش درآمد</h4>
+<form th:replace="~{fragments/ui :: dateRange(@{/reports/revenue}, ${startDate}, ${endDate})}"></form>
+<div class="row g-3 mb-3">
+    <div class="col-sm-6"><div class="card"><div class="card-body">
+        <div class="text-muted">مجموع درآمد</div>
+        <div class="fs-3 fw-bold"><span th:replace="~{fragments/ui :: money(${report.totalRevenue})}"></span></div>
+    </div></div></div>
+    <div class="col-sm-6"><div class="card"><div class="card-body">
+        <div class="text-muted">تعداد پرداخت‌ها</div>
+        <div class="fs-3 fw-bold" th:text="${report.paymentCount}">0</div>
+    </div></div></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">به تفکیک روش پرداخت</div>
+    <table class="table mb-0"><tbody>
+        <tr th:each="e : ${report.revenueByMethod}">
+            <td th:text="#{|paymentMethod.${e.key}|}">روش</td>
+            <td><span th:replace="~{fragments/ui :: money(${e.value})}"></span></td>
+        </tr>
+    </tbody></table></div></div>
+    <div class="col-lg-6"><div class="card"><div class="card-body"><canvas id="chart" height="200"></canvas></div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>var labels = [], values = [];</script>
+<th:block th:each="e : ${report.revenueByMethod}">
+    <script th:inline="javascript">
+        labels.push(/*[[#{|paymentMethod.${e.key}|}]]*/ 'x');
+        values.push(/*[[${e.value}]]*/ 0);
+    </script>
+</th:block>
+<script>
+new Chart(document.getElementById('chart'), {
+    type: 'doughnut',
+    data: { labels: labels, datasets: [{ data: values }] }
+});
+</script>
+</main>
+</body>
+</html>

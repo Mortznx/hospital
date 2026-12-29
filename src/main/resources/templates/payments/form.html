@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('ثبت پرداخت', ~{::main}, 'invoices')}">
+<body>
+<main>
+<h4 class="mb-3">ثبت پرداخت</h4>
+<div class="card mb-3" th:if="${invoice != null}"><div class="card-body">
+    صورت‌حساب #<span th:text="${invoice.id}"></span> - <strong th:text="${invoice.patientName}"></strong><br>
+    مبلغ کل: <span th:replace="~{fragments/ui :: money(${invoice.totalAmount})}"></span> |
+    پرداخت‌شده: <span th:replace="~{fragments/ui :: money(${invoice.paidAmount})}"></span> |
+    <strong>باقی‌مانده: <span th:replace="~{fragments/ui :: money(${invoice.remainingAmount})}"></span></strong>
+</div></div>
+<form th:action="@{/payments}" th:object="${payment}" method="post" class="card">
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <input type="hidden" th:field="*{invoiceId}">
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('مبلغ پرداخت (حداکثر باقی‌مانده)', 'amount', 'number', false)}"></div>
+            <div th:replace="~{fragments/form :: select('روش پرداخت', 'paymentMethod', ${paymentMethods}, 'paymentMethod')}"></div>
+            <div th:replace="~{fragments/form :: input('شماره پیگیری (برای کارت و انتقال الزامی؛ نقدی خالی)', 'transactionReference', 'text', false)}"></div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/form :: actions(${invoice != null} ? @{/invoices/{id}(id=${invoice.id})} : @{/invoices})}"></div>
+</form>
+</main>
+</body>
+</html>

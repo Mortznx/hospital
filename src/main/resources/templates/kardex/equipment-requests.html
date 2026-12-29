@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('درخواست‌های من', ~{::main}, 'my-equipment-requests')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h4 class="mb-0"><i class="bi bi-box-seam me-2"></i>درخواست‌های من</h4>
+        <span class="text-muted small" th:if="${nurseDepartmentName != null}"
+              th:text="${'بخش: ' + nurseDepartmentName}"></span>
+    </div>
+    <a th:href="@{/patients}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-right me-1"></i>بازگشت به بیماران من
+    </a>
+</div>
+
+<div class="alert alert-secondary py-2" th:if="${#lists.isEmpty(requests)}">
+    <i class="bi bi-info-circle me-1"></i>هنوز درخواست تجهیزاتی ثبت نکرده‌اید. از کاردکس بیمار، دکمه‌ی
+    «درخواست تجهیزات» را بزنید.
+</div>
+
+<div class="card mb-3" th:each="r : ${requests}">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <span class="badge" th:classappend="${'status-' + r.status}"
+                  th:text="#{|equipmentRequestStatus.${r.status}|}">وضعیت</span>
+            <span class="ms-2">بیمار: <strong th:text="${r.patient.fullName}">—</strong></span>
+            <span class="text-muted small ms-2" th:text="${'کد: ' + r.patient.patientCode}"></span>
+        </div>
+        <span class="text-muted small">
+            <span th:replace="~{fragments/ui :: datetime(${r.requestDate})}"></span>
+        </span>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-3">
+            <dt class="col-sm-3">پرستار درخواست‌دهنده</dt>
+            <dd class="col-sm-3" th:text="${r.nurse.fullName}">—</dd>
+            <dt class="col-sm-3">بخش درخواست‌دهنده</dt>
+            <dd class="col-sm-3" th:text="${r.department.name} ?: '—'">—</dd>
+            <dt class="col-sm-3">تایید ارسال (انبار)</dt>
+            <dd class="col-sm-3">
+                <span th:if="${r.dispatchedAt != null}">
+                    <span class="badge text-bg-info">تایید شد</span>
+                    <span class="text-muted small"><span th:replace="~{fragments/ui :: datetime(${r.dispatchedAt})}"></span></span>
+                </span>
+                <span th:if="${r.dispatchedAt == null}" class="text-muted">در انتظار انبار</span>
+            </dd>
+            <dt class="col-sm-3">تایید دریافت (بخش)</dt>
+            <dd class="col-sm-3">
+                <span th:if="${r.received}">
+                    <span class="badge text-bg-success">تایید شد</span>
+                    <span class="text-muted small"><span th:replace="~{fragments/ui :: datetime(${r.deliveredAt})}"></span></span>
+                </span>
+                <span th:if="${r.notReceived}">
+                    <span class="badge text-bg-danger">عدم دریافت</span>
+                    <span class="text-muted small"><span th:replace="~{fragments/ui :: datetime(${r.notReceivedAt})}"></span></span>
+                </span>
+                <span th:if="${r.deliveredAt == null and r.notReceivedAt == null}" class="text-muted">تایید نشده</span>
+            </dd>
+        </dl>
+
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>تجهیزات</th><th>واحد</th><th class="text-center">تعداد</th></tr></thead>
+                <tbody>
+                <tr th:each="item : ${r.items}">
+                    <td th:text="${item.equipment.name}">—</td>
+                    <td th:text="${item.equipment.unit} ?: '—'">—</td>
+                    <td class="text-center" th:text="${item.quantity}">۱</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</main>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6ce9f8739490b13',t:'MTc5Nzc2OTQ1Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6ce9f8739490b13',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

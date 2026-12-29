@@ -1,0 +1,38 @@
+body { font-family: Vazirmatn, Tahoma, sans-serif; background: #f4f7fa; }
+
+/* منوی کناری: روی صفحه‌ی بزرگ ثابت، روی موبایل کشویی */
+/* منوی کناری: روی صفحه‌ی بزرگ ثابت، روی موبایل کشویی */
+.sidebar { --bs-offcanvas-bg: #0f3d5e; --bs-offcanvas-color: #cfe0ee; --bs-offcanvas-width: 260px; }
+@media (min-width: 992px) {
+    /* Bootstrap در صفحه‌ی بزرگ پس‌زمینه‌ی offcanvas-lg را با !important شفاف می‌کند؛
+       پس پس‌زمینه‌ی منو هم باید با !important تعیین شود */
+    .sidebar,
+    .sidebar .offcanvas-body { background-color: #0f3d5e !important; }
+    .sidebar { width: 260px; flex-shrink: 0; color: #cfe0ee;
+                position: sticky; top: 0; height: 100vh; overflow-y: auto; 
+                z-index: 10; }
+}
+.sidebar .brand { color: #fff; font-weight: 700; }
+.sidebar .sidebar-heading { font-size: .8rem; color: #9dbad3; margin: 1rem .9rem .3rem; }
+.sidebar .nav-link { color: #cfe0ee; display: flex; align-items: center; gap: .65rem;
+                     padding: .55rem .9rem; border-radius: 8px; }
+.sidebar .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.sidebar .nav-link.active { background: #1b6ca8; color: #fff; }
+
+.topbar { background: #fff; border-bottom: 1px solid #e3e9ef; }
+.card { border-color: #e3e9ef; }
+.table thead th { white-space: nowrap; }
+
+/* status badges */
+.badge[class*="status-"] { color: #fff; }
+.status-AVAILABLE, .status-CONFIRMED, .status-COMPLETED, .status-PAID { background: #198754; }
+.status-OCCUPIED, .status-ADMITTED, .status-PARTIALLY_PAID { background: #0d6efd; }
+.status-PENDING, .status-MAINTENANCE { background: #fd7e14; }
+.status-CANCELLED, .status-NO_SHOW { background: #dc3545; }
+.status-DISCHARGED, .status-DRAFT { background: #6c757d; }
+.status-ISSUED { background: #0dcaf0; color: #000 !important; }
+
+@media print {
+    .sidebar, .topbar, footer, .no-print, .alert { display: none !important; }
+    body { background: #fff; }
+}

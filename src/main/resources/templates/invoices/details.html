@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('جزئیات صورت حساب', ~{::main}, 'invoices')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-receipt me-2"></i>صورت‌حساب #<span th:text="${invoice.id}">1</span>
+        <span th:replace="~{fragments/ui :: status('invoiceStatus', ${invoice.status})}"></span></h4>
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a th:href="@{/invoices}" class="btn btn-outline-secondary">بازگشت</a>
+        <button type="button" class="btn btn-outline-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>چاپ</button>
+        <a th:if="${invoice.payable}" th:href="@{/payments/new(invoiceId=${invoice.id})}" class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>پرداخت</a>
+        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' and !#lists.isEmpty(invoice.items)}, @{/invoices/{id}/issue(id=${invoice.id})}, 'bi-send-check', 'صدور صورت‌حساب', 'btn-primary', 'بعد از صدور، اقلام قابل ویرایش نیستند. ادامه می‌دهید؟')}"></form>
+        <form th:replace="~{fragments/ui :: post(${invoice.status.name() == 'DRAFT' or invoice.status.name() == 'ISSUED'}, @{/invoices/{id}/cancel(id=${invoice.id})}, 'bi-x-circle', 'لغو', 'btn-outline-danger', 'صورت‌حساب لغو شود؟')}"></form>
+        <!-- ترخیص: فقط صورت‌حساب تسویه‌شده و بیمارِ هنوز بستری (برای ترخیص‌شده نمایش داده نمی‌شود) -->
+        <form th:replace="~{fragments/ui :: post(${canDischarge}, @{/invoices/{id}/discharge(id=${invoice.id})}, 'bi-box-arrow-right', 'ترخیص بیمار', 'btn-success', 'بیمار ترخیص شود؟ تخت آزاد می‌شود و از فهرست بستری بخش خارج می‌شود.')}"></form>
+    </div>
+</div>
+<p>بیمار: <a th:href="@{/patients/{id}(id=${invoice.patientId})}" th:text="${invoice.patientName}"></a>
+   <span class="text-muted ms-3">تاریخ: <span th:replace="~{fragments/ui :: day(${invoice.issueDate})}"></span></span></p>
+
+<div class="alert alert-primary py-2 no-print" th:if="${invoice.closedAt != null}">
+    <i class="bi bi-lock me-1"></i>
+    این صورت‌حساب پس از ترخیص بیمار <b>بسته</b> شده است: قلم جدید پذیرفته نمی‌شود و
+    برای تغییر، باید برای مراجعه‌ی بعدی صورت‌حساب تازه باز شود. این سند فقط برای مشاهده و چاپ است.
+    <div class="small text-muted mt-1">
+        تاریخ بسته‌شدن: <span th:replace="~{fragments/ui :: datetime(${invoice.closedAt})}"></span>
+    </div>
+</div>
+<div class="alert alert-success py-2 no-print" th:if="${canDischarge}">
+    <i class="bi bi-check2-circle me-1"></i>
+    این صورت‌حساب تسویه شده و بیمار هنوز بستری است؛ با دکمه‌ی «ترخیص بیمار» ترخیصش کن.
+    صورت‌حساب پرداخت‌شده در فهرست صورت‌حساب‌ها باقی می‌ماند.
+</div>
+<div class="alert alert-secondary py-2 no-print"
+     th:if="${invoice.status.name() == 'PAID' and !patientAdmitted and invoice.closedAt == null}">
+    <i class="bi bi-person-check me-1"></i>
+    بیمار ترخیص شده است؛ دکمه‌ی ترخیص برای این صورت‌حساب نمایش داده نمی‌شود.
+</div>
+<div class="alert alert-light border py-2 no-print"
+     th:if="${invoice.status.name() != 'PAID' and invoice.status.name() != 'CANCELLED'}">
+    <i class="bi bi-info-circle me-1"></i>
+    گزینه‌ی «ترخیص بیمار» بعد از پرداخت کامل صورت‌حساب فعال می‌شود.
+    <span th:if="${patientAdmitted}" class="d-block small text-muted mt-1">
+        هزینه‌ی اقامتِ بستری تا همین لحظه در مبلغ لحاظ شده است و با شروع هر شبِ تازه به‌روز می‌شود؛
+        برای ترخیص، ابتدا باقی‌مانده‌ی همین مبلغ را پرداخت کن.
+    </span>
+</div>
+<div class="alert alert-info py-2 no-print"
+     th:if="${invoice.status.name() != 'DRAFT' and invoice.status.name() != 'CANCELLED' and invoice.status.name() != 'PAID'}">
+    <i class="bi bi-info-circle me-1"></i>
+    این بیمار یک صورت‌حساب دارد و همین صورت‌حساب صادر شده است؛ هر قلم جدید به همین اضافه می‌شود
+    و مبلغ کل و باقی‌مانده دوباره محاسبه می‌شود.
+</div>
+<div class="alert alert-warning py-2 no-print" th:if="${invoice.status.name() == 'CANCELLED'}">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    این صورت‌حساب لغو شده است. چون هر بیمار فقط یک صورت‌حساب دارد، برای ادامه همین صورت‌حساب را بازگشایی کنید.
+    <span th:unless="${#lists.isEmpty(invoice.payments)}">
+        این صورت‌حساب پرداخت ثبت‌شده دارد؛ بازگشایی پرداخت‌ها را حفظ می‌کند و وضعیت به
+        «پرداخت‌شده جزئی» یا «پرداخت‌شده» برمی‌گردد (پیش‌نویس نمی‌شود).
+    </span>
+    <form th:action="@{/invoices}" method="post" class="d-inline ms-2">
+        <input type="hidden" name="patientId" th:value="${invoice.patientId}">
+        <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-counterclockwise me-1"></i>بازگشایی صورت‌حساب</button>
+    </form>
+</div>
+
+<div class="card mb-3"><div class="table-responsive">
+<table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>شرح</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th><th class="no-print"></th></tr></thead>
+    <tbody>
+    <tr th:each="it : ${invoice.items}">
+        <td>
+            <span th:text="${it.description}">شرح</span>
+            <span class="badge text-bg-light border ms-1"
+                  th:if="${it.source != null and it.source.name() != 'MANUAL'}"
+                  title="این قلم به‌صورت خودکار از تعرفه‌های پایه محاسبه شده است">خودکار</span>
+        </td>
+        <td th:text="${it.quantity}">1</td>
+        <td><span th:replace="~{fragments/ui :: money(${it.unitPrice})}"></span></td>
+        <td><span th:replace="~{fragments/ui :: money(${it.totalPrice})}"></span></td>
+        <td class="no-print text-end">
+            <!-- حذف قلم فقط با مدیر سیستم است؛ حسابدار و پذیرش این دکمه را نمی‌بینند -->
+            <form th:replace="~{fragments/ui :: post(${me.admin and invoice.status.name() == 'DRAFT'}, @{/invoices/{i}/items/{it}/remove(i=${invoice.id}, it=${it.id})}, 'bi-trash', 'حذف', 'btn-outline-danger', 'این قلم حذف شود؟')}"></form>
+        </td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(invoice.items)}"><tr th:replace="~{fragments/ui :: empty(5, 'قلمی ثبت نشده است.')}"></tr></th:block>
+    </tbody>
+    <tfoot class="table-light">
+        <tr><th colspan="3">مبلغ کل</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.totalAmount})}"></span></th></tr>
+        <tr><th colspan="3">پرداخت‌شده</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.paidAmount})}"></span></th></tr>
+        <tr><th colspan="3">باقی‌مانده</th><th colspan="2"><span th:replace="~{fragments/ui :: money(${invoice.remainingAmount})}"></span></th></tr>
+    </tfoot>
+</table></div></div>
+
+<form th:if="${invoice.status.name() != 'CANCELLED' and invoice.closedAt == null}" th:action="@{/invoices/{id}/items(id=${invoice.id})}"
+      th:object="${itemForm}" method="post" class="card mb-3 no-print">
+    <div class="card-header">افزودن قلم به همین صورت‌حساب</div>
+    <div class="card-body">
+        <div th:replace="~{fragments/form :: errors}"></div>
+        <div class="row g-3">
+            <div th:replace="~{fragments/form :: input('شرح هزینه (ویزیت، بستری، خدمات...)', 'description', 'text', false)}"></div>
+            <div th:replace="~{fragments/form :: input('تعداد', 'quantity', 'number', false)}"></div>
+            <div th:replace="~{fragments/form :: input('قیمت واحد', 'unitPrice', 'number', false)}"></div>
+        </div>
+    </div>
+    <div class="card-footer"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>افزودن</button></div>
+</form>
+
+<div class="card" th:if="${!#lists.isEmpty(invoice.payments)}"><div class="card-header">پرداخت‌ها</div>
+<table class="table align-middle mb-0">
+    <tbody>
+    <tr th:each="p : ${invoice.payments}">
+        <td><span th:replace="~{fragments/ui :: datetime(${p.paymentDate})}"></span></td>
+        <td th:text="#{|paymentMethod.${p.paymentMethod}|}">روش</td>
+        <td th:text="${p.transactionReference} ?: '—'">—</td>
+        <td><span th:replace="~{fragments/ui :: money(${p.amount})}"></span></td>
+        <td class="text-end no-print"><a th:href="@{/payments/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">رسید</a></td>
+    </tr>
+    </tbody>
+</table></div>
+</main>
+</body>
+</html>

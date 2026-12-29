@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('تخت ها', ~{::main}, 'beds')}">
+<body>
+<main>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-grid me-2"></i>تخت‌ها</h4>
+    <ul class="nav nav-pills">
+        <li class="nav-item"><a class="nav-link" th:classappend="${!onlyAvailable} ? 'active'" th:href="@{/beds}">همه</a></li>
+        <li class="nav-item"><a class="nav-link" th:classappend="${onlyAvailable} ? 'active'" th:href="@{/beds/available}">فقط آزاد</a></li>
+    </ul>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>اتاق</th><th>تخت</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>
+    <tr th:each="b : ${beds}">
+        <td><a th:href="@{/rooms/{id}(id=${b.roomId})}" th:text="${b.roomNumber}">101</a></td>
+        <td th:text="${b.bedNumber}">1</td>
+        <td><span th:replace="~{fragments/ui :: status('bedStatus', ${b.status})}"></span></td>
+        <td class="text-end"><a th:href="@{/beds/{id}(id=${b.id})}" class="btn btn-sm btn-outline-primary">جزئیات</a></td>
+    </tr>
+    <th:block th:if="${#lists.isEmpty(beds)}"><tr th:replace="~{fragments/ui :: empty(4, 'تختی پیدا نشد.')}"></tr></th:block>
+    </tbody>
+</table></div></div>
+</main>
+</body>
+</html>
